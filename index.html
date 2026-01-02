@@ -1,0 +1,2012 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lịch Sử Làm Bài (Standalone)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    
+    <style>
+        :root {
+            --primary-bg: #f4f6f9;
+            --secondary-bg: #ffffff;
+            --text-color: #212529;
+            --primary-color: #007bff;
+            --secondary-color: #6c757d;
+            --success-color: #28a745;
+            --danger-color: #dc3545;
+            --warning-color: #ffc107;
+            --info-color: #17a2b8;
+            --border-radius: 8px;
+            --box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        body {
+            font-family: Arial, sans-serif;
+            background-color: var(--primary-bg);
+            color: var(--text-color);
+            margin: 0;
+            padding: 15px;
+        }
+        .container {
+            max-width: 800px;
+            margin: auto;
+            background-color: var(--secondary-bg);
+            padding: 20px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            overflow-y: auto;
+            max-height: 95vh;
+            transition: padding-bottom 0.3s;
+        }
+        .container.pb-safe {
+            padding-bottom: 100px !important;
+        }
+
+        .screen { display: none; }
+        .screen.active { display: block; }
+        
+        h1, h2, h3 { text-align: center; color: var(--primary-color); }
+        
+        .button-group { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 20px; }
+        .btn {
+            padding: 12px; font-size: 16px; font-weight: bold; color: white;
+            background-color: var(--primary-color); border: none; border-radius: var(--border-radius);
+            cursor: pointer; text-align: center; transition: background-color 0.2s;
+        }
+        .btn:hover { background-color: #0056b3; }
+        .btn-secondary { background-color: var(--secondary-color); }
+        .btn-secondary:hover { background-color: #5a6268; }
+        .btn-danger { background-color: var(--danger-color); }
+        .btn-danger:hover { background-color: #c82333; }
+        .btn-warning { background-color: var(--warning-color); }
+        .btn-warning:hover { background-color: #e0a800; }
+        
+        /* Sidebar Styles */
+        .sidebar { width: 260px; max-height: 80vh; overflow-y: auto; position: fixed; top: 0; left: 0; height: 100%; background-color: var(--secondary-bg); box-shadow: var(--box-shadow); transition: transform 0.3s ease; z-index: 900; }
+        .pill-container { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px; }
+        .main-content { transition: all 0.3s ease; padding: 15px; }
+        .with-sidebar { margin-left: 260px; width: calc(100% - 260px); }
+        .full { margin-left: 0; width: 100%; }
+        
+        /* Modal Styles */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.5); z-index: 1000; }
+        .modal-content { background-color: var(--secondary-bg); margin: 5% auto; padding: 20px; border-radius: var(--border-radius); width: 95%; max-width: 800px; max-height: 90vh; overflow-y: auto; box-shadow: var(--box-shadow); position: relative; }
+        #statisticsModal .modal-content { max-width: 500px; }
+        .modal-content.large-search-open { margin-top: 0.5%; padding-top: 150px; }
+        
+        /* Comparison Styles */
+        .comparison-question { margin-bottom: 25px; padding-bottom: 15px; border-bottom: 2px solid #ccc; }
+        .comparison-question:last-of-type { border-bottom: none; }
+        .comparison-question-text { margin-bottom: 15px; white-space: pre-wrap; }
+        .options-comparison-wrapper { display: flex; flex-direction: row; gap: 15px; }
+        .options-column { flex: 1; min-width: 48%; border: 1px solid #e0e0e0; border-radius: var(--border-radius); padding: 10px; background-color: #fdfdfd; }
+        .options-column h5 { margin-top: 0; text-align: center; border-bottom: 1px solid #eee; padding-bottom: 5px; margin-bottom: 10px; font-size: 16px; }
+        .option-item { padding: 4px; margin: 3px 0; border-radius: 4px; }
+        
+        /* Search & Floating Menu Styles */
+        #comparison-menu-btn { position: fixed; top: 20px; right: 20px; width: 40px; height: 40px; background-color: var(--primary-color); border-radius: 50%; cursor: pointer; z-index: 1002; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+        #comparison-menu-btn .bar { width: 20px; height: 2px; background-color: white; transition: all 0.3s; }
+        .search-menu { background-color: #fff; box-shadow: 0 5px 15px rgba(0,0,0,0.2); z-index: 1001; box-sizing: border-box; position: absolute; }
+        .search-menu h4 { margin-top: 0; color: var(--primary-color); }
+        .search-menu .input-group { margin-bottom: 15px; display: flex; align-items: center; }
+        .search-menu .input-group label { width: 60px; }
+        .search-menu input { flex: 1; padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
+        .search-menu .icon-btn { background: none; border: none; cursor: pointer; font-size: 24px; }
+        .search-menu .clear-btn { border: 1px solid #ccc; border-radius: 4px; padding: 2px 8px; cursor: pointer; }
+        #small-search-menu { top: 65px; right: 20px; width: 300px; height: auto; padding: 15px; border-radius: var(--border-radius); transform-origin: top right; transition: transform 0.2s ease-out, opacity 0.2s; transform: scale(0.95); opacity: 0; pointer-events: none; }
+        #small-search-menu.open { transform: scale(1); opacity: 1; pointer-events: auto; }
+        #large-search-menu { top: 0; left: 0; width: 100%; height: auto; display: flex; flex-direction: column; padding: 15px 65px 15px 15px; border-bottom: 1px solid #eee; transition: transform 0.3s ease-in-out; transform: translateY(-110%); }
+        #large-search-menu.open { transform: translateY(0); }
+        #large-search-menu .search-controls { display: flex; width: 100%; gap: 10px; align-items: center; margin-top: 45px; }
+        #large-search-menu .input-group { flex: 1; margin-bottom: 0; }
+        #large-search-results { font-weight: bold; color: var(--success-color); margin-top: 10px; }
+        .nav-buttons { display: flex; justify-content: center; gap: 10px; margin-top: 10px; }
+        mark { background-color: #ffc107; padding: 0 2px; }
+        mark.current-match { background-color: #ff5722; color: white; }
+        
+        #comparison-help-btn { position: fixed; top: 20px; left: 20px; width: 40px; height: 40px; background-color: var(--secondary-color); border-radius: 50%; cursor: pointer; z-index: 1002; display: flex; justify-content: center; align-items: center; font-size: 24px; font-weight: bold; color: white; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+        #helpModal .modal-content ul { list-style-type: none; padding: 0; }
+        #helpModal .modal-content li { margin-bottom: 15px; line-height: 1.6; }
+        #helpModal .modal-content .icon { display: inline-block; width: 20px; text-align: center; margin-right: 10px; }
+        #statistics-legend { margin-top: 15px; font-size: 16px; line-height: 1.6; text-align: center; border-top: 1px solid #eee; padding-top: 15px; }
+        #statistics-chart { min-height: 300px; color: #333; }
+
+        /* === FLOATING ACTION BAR === */
+        .floating-action-bar {
+            position: fixed; bottom: 0; left: 0; width: 100%;
+            background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(5px);
+            border-top: 1px solid #e0e0e0; padding: 15px;
+            box-shadow: 0 -4px 15px rgba(0,0,0,0.1); z-index: 2000;
+            display: flex; justify-content: center; animation: slideUp 0.3s ease-out;
+        }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        .floating-action-bar .btn {
+            width: 100%; max-width: 800px; border-radius: 12px;
+            font-size: 18px; padding: 15px;
+            box-shadow: 0 4px 6px rgba(50, 50, 93, 0.11), 0 1px 3px rgba(0, 0, 0, 0.08);
+        }
+
+        /* === QUIZ STYLES === */
+        .options-container label { display: flex; align-items: center; margin-bottom: 10px; padding: 12px; border: 1px solid #ddd; border-radius: 5px; cursor: pointer; transition: background-color 0.2s; }
+        .options-container label:hover { background-color: #f0f0f0; }
+        .tf-option { display: flex; align-items: center; justify-content: space-between; padding: 12px; border: 1px solid #ddd; border-radius: var(--border-radius); margin-bottom: 10px; }
+        .tf-btn { padding: 8px 16px; border: 1px solid var(--secondary-color); background-color: white; color: var(--secondary-color); border-radius: 20px; cursor: pointer; font-weight: bold; transition: all 0.2s; min-width: 80px; text-align: center; }
+        .tf-btn.selected-true { background-color: var(--success-color); color: white; border-color: var(--success-color); }
+        .tf-btn.selected-false { background-color: var(--danger-color); color: white; border-color: var(--danger-color); }
+        
+        /* PROGRESS BAR STYLES */
+        .progress-wrapper { margin-bottom: 20px; }
+        .progress-bar-container { display: flex; height: 10px; background-color: #e9ecef; border-radius: 5px; overflow: hidden; width: 100%; margin-bottom: 8px; }
+        .progress-segment { flex: 1; border-right: 1px solid #fff; transition: background-color 0.3s; }
+        .progress-segment:last-child { border-right: none; }
+        .progress-segment.correct { background-color: var(--success-color) !important; }
+        .progress-segment.incorrect { background-color: var(--danger-color) !important; }
+        .progress-segment.active { background-color: #adb5bd; }
+        
+        /* SỬA LẠI CSS PHẦN THỐNG KÊ */
+        .progress-info { 
+            display: flex; 
+            justify-content: center; /* Canh giữa */
+            gap: 15px; /* Khoảng cách giữa các mục */
+            font-size: 1rem; 
+            color: var(--secondary-color);
+            flex-wrap: wrap; /* Xuống dòng nếu màn hình nhỏ */
+            align-items: center;
+        }
+
+        /* SETTINGS */
+        #settings-icon-container { position: absolute; top: 15px; right: 20px; cursor: pointer; z-index: 100; padding: 5px; }
+        .hamburger-line { width: 25px; height: 3px; background-color: var(--secondary-color); margin: 5px 0; transition: 0.3s; }
+        #settings-panel { display: none; position: absolute; top: 50px; right: 20px; background-color: var(--secondary-bg); border-radius: var(--border-radius); box-shadow: var(--box-shadow); padding: 15px; z-index: 99; min-width: 250px; border: 1px solid #eee; }
+        .settings-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+        .switch { position: relative; display: inline-block; width: 44px; height: 24px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 34px; }
+        .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: var(--primary-color); }
+        input:checked + .slider:before { transform: translateX(20px); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- LOGIN SCREEN -->
+        <div id="login-screen" class="screen active">
+            <h1>Chào mừng!</h1>
+            <p style="text-align: center; margin-bottom: 20px;">Vui lòng nhập tên của bạn để bắt đầu.</p>
+            <input type="text" id="username-input" placeholder="Nhập tên của bạn..." class="w-full p-2 border rounded mb-4">
+            <div class="button-group"><button id="login-btn" class="btn">Vào Menu Chính</button></div>
+        </div>
+
+        <!-- HOME SCREEN -->
+        <div id="home-screen" class="screen">
+            <h1>Quiz Player (Offline)</h1>
+            <p id="user-greeting" style="text-align: center; margin-bottom: 20px; color: var(--secondary-color);"></p>
+            <div class="button-group">
+                <button class="btn" style="background-color: var(--success-color);" onclick="showScreen('pre-quiz-menu-screen')">Bắt đầu làm bài</button>
+                <button class="btn btn-secondary" onclick="showHistoryScreen()">Xem Lịch Sử Làm Bài</button>
+            </div>
+        </div>
+
+        <!-- MENU SCREEN -->
+        <div id="pre-quiz-menu-screen" class="screen">
+             <h2>Tùy chọn làm bài</h2>
+             <div class="button-group">
+                <button id="menu-shuffle-btn" class="btn">Trộn câu hỏi và đáp án: Tắt</button>
+                <button id="menu-start-btn" class="btn" style="background-color: var(--success-color);">Bắt Đầu</button>
+                <button id="menu-back-btn" class="btn btn-secondary" onclick="showScreen('home-screen')">Quay Lại</button>
+            </div>
+        </div>
+
+        <!-- QUIZ SCREEN -->
+        <div id="quiz-section" class="screen">
+            <div id="settings-icon-container" style="display: none;">
+                <div class="hamburger-line"></div>
+                <div class="hamburger-line"></div>
+                <div class="hamburger-line"></div>
+            </div>
+            <div id="settings-panel">
+                <div class="settings-row">
+                    <label>Âm thanh</label>
+                    <button id="master-volume-btn" class="icon-btn" style="background:none;border:none;" title="Nhấn để Tắt/Bật"></button>
+                </div>
+                <div id="detailed-audio-settings">
+                    <div class="settings-row">
+                        <label for="music-toggle">Nhạc nền</label>
+                        <label class="switch"><input type="checkbox" id="music-toggle"><span class="slider"></span></label>
+                    </div>
+                    <div class="settings-row">
+                        <label for="correct-sound-toggle">Khi trả lời đúng</label>
+                        <label class="switch"><input type="checkbox" id="correct-sound-toggle"><span class="slider"></span></label>
+                    </div>
+                     <div class="settings-row">
+                        <label for="incorrect-sound-toggle">Khi trả lời sai</label>
+                        <label class="switch"><input type="checkbox" id="incorrect-sound-toggle"><span class="slider"></span></label>
+                    </div>
+                </div>
+                <hr style="margin: 15px 0;">
+                <div class="settings-row">
+                    <label for="auto-advance-toggle">Tự động chuyển câu</label>
+                    <label class="switch">
+                        <input type="checkbox" id="auto-advance-toggle">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+            </div>
+            
+            <!-- PROGRESS BAR AREA ĐÃ SỬA -->
+            <div class="progress-wrapper">
+                <div class="progress-bar-container" id="progress-bar-visual"></div>
+                <div class="progress-info">
+                    <strong style="color: #333;">Thống kê:</strong>
+                    
+                    <!-- Nhóm hiển thị Đúng -->
+                    <span style="color: var(--success-color); font-weight: bold;">
+                        <span id="stat-correct-ratio">0/0</span> 
+                        (<span id="stat-correct-percent">0%</span>)
+                    </span>
+
+                    <span style="color: #ccc;">|</span>
+
+                    <!-- Nhóm hiển thị Sai -->
+                    <span style="color: var(--danger-color); font-weight: bold;">
+                        <span id="stat-incorrect-ratio">0/0</span> 
+                        (<span id="stat-incorrect-percent">0%</span>)
+                    </span>
+                </div>
+            </div>
+
+            <h2 id="quiz-title">Nội dung bài thi</h2>
+            <div id="quiz-live-container"></div>
+            <div id="results-container" style="display:none;">
+                <h2>Kết Quả</h2>
+                <p id="final-score" class="text-2xl font-bold"></p>
+            </div>
+            <div class="button-group" style="padding-bottom: 20px;">
+                <button id="retry-btn" class="btn" style="background-color: var(--success-color); display:none;" onclick="startQuizFromMenu()">Làm Lại</button>
+                <button id="submit-early-btn" class="btn btn-warning" style="display:none;" onclick="submitEarly()">Nộp Bài Sớm</button>
+                <button id="exit-btn" class="btn btn-danger" onclick="showScreen('home-screen')">Thoát</button>
+            </div>
+        </div>
+
+        <!-- HISTORY SCREEN -->
+        <div id="history-list-screen" class="screen">
+            <div id="history-sidebar" class="sidebar">
+                <div class="p-4 font-bold">📜 Lịch Sử Làm Bài</div>
+                <div id="history-list" class="pill-container"></div>
+                <button class="btn btn-secondary m-2" onclick="showScreen('home-screen')">Về Trang Chủ</button>
+            </div>
+            <div id="history-mainContent" class="main-content with-sidebar">
+                <h1 class="text-2xl font-bold mb-4">Danh sách lịch sử làm bài</h1>
+                <p class="text-gray-600">👉 Vuốt sang trái để ẩn sidebar, vuốt sang phải để mở lại.</p>
+                <div id="history-questionBox" class="mt-6 p-4 bg-white rounded-xl shadow max-w-md hidden text-left space-y-4"></div>
+            </div>
+
+            <!-- MODALS -->
+            <div id="history-contentModal" class="modal">
+                <div id="history-contentModalContent" class="modal-content">
+                    <h3 id="history-modalTitle"></h3>
+                    <div id="history-modalContent"></div>
+                    <div class="button-group mt-4">
+                        <button class="btn btn-secondary" onclick="closeHistoryModal()">Quay lại</button>
+                        <button class="btn btn-danger" id="deleteHistoryBtn">Xóa</button>
+                    </div>
+                </div>
+            </div>
+            <div id="statisticsModal" class="modal">
+                <div class="modal-content">
+                    <button id="statistics-close-btn" style="position: absolute; top: 15px; right: 15px; width: 30px; height: 30px; border: none; background: #eee; border-radius: 50%; font-weight: bold; cursor: pointer;">X</button>
+                    <h3 id="statistics-modalTitle" style="text-align: center;">Thống kê kết quả</h3>
+                    <div id="statistics-content">
+                        <div id="statistics-chart"></div>
+                        <div id="statistics-legend"></div>
+                    </div>
+                </div>
+            </div>
+            <div id="comparisonModal" class="modal">
+                <div class="modal-content" id="comparisonModalContent">
+                    <button id="comparison-help-btn" style="display: none;">?</button>
+                    <div id="comparison-menu-btn" style="display: none;">
+                        <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                    </div>
+                    <h3 id="comparison-modalTitle"></h3>
+                    <div id="comparison-content"></div>
+                    <div class="button-group mt-4">
+                        <button class="btn btn-secondary" onclick="closeComparisonModal()">Quay lại</button>
+                    </div>
+                </div>
+                
+                <div id="small-search-menu" class="search-menu">
+                    <h4>Tìm Câu Nhanh</h4>
+                    <div class="input-group"><label for="dao-input">Đảo</label><input type="number" id="dao-input" placeholder="Số đã đảo..."></div>
+                    <div class="input-group"><label for="thuan-input">Thuận</label><input type="number" id="thuan-input" placeholder="Số gốc..."></div>
+                    <div class="input-group" style="justify-content: flex-end; margin-bottom: 0;"><span class="clear-btn" id="clear-small-search">xóa</span><button class="icon-btn" id="exec-small-search">🔎</button></div>
+                </div>
+                <div id="large-search-menu" class="search-menu">
+                    <div class="search-controls">
+                        <span class="clear-btn" id="clear-large-search">xóa</span>
+                        <div class="input-group"><input type="text" id="large-search-input" placeholder="Nhập nội dung cần tìm..."></div>
+                        <button class="icon-btn" id="exec-large-search">🔎</button>
+                    </div>
+                     <div id="large-search-results"></div>
+                    <div class="nav-buttons"><button class="btn btn-secondary" id="prev-match-btn">Quay lại</button><button class="btn btn-secondary" id="next-match-btn">Kế tiếp</button></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FLOATING ACTION BAR -->
+    <div id="fixed-action-bar" class="floating-action-bar" style="display: none;">
+        <button id="fixed-action-btn" class="btn">Trả Lời</button>
+    </div>
+
+    <!-- HELP MODAL -->
+    <div id="helpModal" class="modal">
+        <div class="modal-content">
+            <h3>Trợ giúp & Hướng dẫn</h3>
+            <ul>
+                <li><span class="icon">🎨</span><strong>Màu nền giống nhau:</strong> Các đáp án có cùng màu nền ở cột "Đề gốc" và cột "Đề đảo" là cùng một đáp án.</li>
+                 <li><span class="icon" style="color: var(--success-color); font-weight: bold;">■</span><strong style="color: var(--success-color);">Chữ Xanh Lá & In Đậm:</strong> Là đáp án đúng mà bạn đã chọn đúng.</li>
+                 <li><span class="icon" style="color: var(--success-color);">■</span><span style="color: var(--success-color); text-decoration: underline;">Chữ Xanh Lá & Gạch chân:</span> Là đáp án đúng bạn đã bỏ sót.</li>
+                 <li><span class="icon" style="color: var(--danger-color);">■</span><strong style="color: var(--danger-color);">Chữ Đỏ:</strong> Là đáp án sai mà bạn đã chọn.</li>
+            </ul>
+            <div class="button-group">
+                <button class="btn btn-secondary" onclick="document.getElementById('helpModal').style.display='none'">Đã hiểu</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const QUIZ_DATA_SETS = {
+  "Bài thi mới - 30/12/2025": [
+    {
+      "cau_hoi": "Câu 1. Vai trò tích cực của cạnh tranh đối với nền kinh tế được thể hiện ở nội dung nào sau đây?",
+      "lua_chon": [
+        "A. Tăng cường sự kiểm soát của nhà nước đối với doanh nghiệp.",
+        "B. Làm môi trường bị suy thoái, mất cân bằng nghiêm trọng.",
+        "*C. Thúc đẩy lực lượng sản xuất phát triển, thoả mãn tốt nhu cầu của xã hội.",
+        "D. Người tiêu dung sẽ được tiếp cận nhiều hàng hoá có chất lượng.\n​"
+      ],
+      "dap_an_dung": [
+        "*C. Thúc đẩy lực lượng sản xuất phát triển, thoả mãn tốt nhu cầu của xã hội."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 2. Trên thị trường khi giá cả giảm xuống cung có xu hướng giảm xuống là thể hiện nội dung nào sau đây của quan hệ cung - cầu?",
+      "lua_chon": [
+        "*A. Giá cả ảnh hưởng đến cung.",
+        "B. Cung ảnh hưởng đến giá cả.",
+        "C. Cầu ảnh hưởng đến giá cả.",
+        "D. Giá cả ảnh hưởng đến cung.\n​"
+      ],
+      "dap_an_dung": [
+        "*A. Giá cả ảnh hưởng đến cung."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 3. Trên thị trường khi giá cả giảm xuống cầu có xu hướng tăng lên là thể hiện nội dung nào sau đây của quan hệ cung - cầu?",
+      "lua_chon": [
+        "*A. Giá cả ảnh hưởng đến cầu.",
+        "B. Cung ảnh hưởng đến giá cả.",
+        "C. Cầu ảnh hưởng đến giá cả.",
+        "D. Giá cả ảnh hưởng đến cung.\n​"
+      ],
+      "dap_an_dung": [
+        "*A. Giá cả ảnh hưởng đến cầu."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 4. Vì quán cà phê của mình khách ít trong khi quán đối diện của nhà anh D khách lại rất đông nên anh L đã thuê kẻ xấu ngày nào cũng quậy phá quán của anh D và tạt nước bẩn vào bản ghế trong quán D. Việc làm của anh L là biểu hiện nào của cạnh tranh?",
+      "lua_chon": [
+        "*A. Cạnh tranh không lành mạnh.",
+        "B. Cạnh tranh phi pháp.",
+        "C. Chiến thuật tiêu cực.",
+        "D. Chiêu thức trong kinh doanh.\n​"
+      ],
+      "dap_an_dung": [
+        "*A. Cạnh tranh không lành mạnh."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 5. Vì quán cà phê của mình khách ít trong khi quán đối diện của nhà anh D khách lại rất đông nên anh L đã thuê kẻ xấu ngày nào cũng quậy phá quán của anh D và tạt nước bẩn vào bản ghế trong quán D. Anh L nên làm gì để nâng cao năng lực cạnh tranh?",
+      "lua_chon": [
+        "*A. Cải thiện chất lượng phục vụ.",
+        "B. Nâng giá các loại nước uống.",
+        "C. Thuê người qua quán D học công thức pha chế.",
+        "D. Chia sẻ thông tin không tốt về quán D.\n​"
+      ],
+      "dap_an_dung": [
+        "*A. Cải thiện chất lượng phục vụ."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 6. Đối với các doanh nghiệp, khi nền kinh tế có dấu hiệu lạm phát việc làm nào dưới đây sẽ góp phần hỗ trợ các doanh nghiệp phục hồi vượt qua khủng hoảng?",
+      "lua_chon": [
+        "*A. Cho vay vốn ưu đãi với lãi xuất thấp.",
+        "B. Giảm lượng tiền doanh nghiệp vay.",
+        "C. Thắt chặt việc xuất khẩu của doanh nghiệp.",
+        "D. Mua hàng hỗ trợ các doanh nghiệp.\n​"
+      ],
+      "dap_an_dung": [
+        "*A. Cho vay vốn ưu đãi với lãi xuất thấp."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 7. Đâu là nguyên nhân chủ quan dẫn đến người lao động có nguy cơ lâm vào tình trạng thất nghiệp?",
+      "lua_chon": [
+        "A. Cơ chế tinh giảm lao động.",
+        "B. Do tái cấu trúc hoạt động.",
+        "C. Đơn hàng công ty sụt giảm.",
+        "*D. Vi phạm kỷ luật lao động.\n​"
+      ],
+      "dap_an_dung": [
+        "*D. Vi phạm kỷ luật lao động.\n​"
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 8. Trong nền kinh tế thị trường, nếu giá cả các yếu tố đầu vào của sản xuất như tiền công, giá nguyên vật liệu, tiền thuê đất,... giảm giá thì sẽ tác động như thế nào đến cung hàng hóa?",
+      "lua_chon": [
+        "A. Cung giảm xuống.",
+        "*B. Cung tăng lên.",
+        "C. Cung không đổi.",
+        "D. Cung bằng cầu.\n​"
+      ],
+      "dap_an_dung": [
+        "*B. Cung tăng lên."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 9. Trong sản xuất và lưu thông hàng hóa, khi trên thị trường xảy ra hiện tượng cung lớn hơn cầu thì sẽ làm cho giá cả hàng hóa có xu hướng.",
+      "lua_chon": [
+        "A. tăng",
+        "*B. giảm",
+        "C. giữ nguyên",
+        "D. bằng giá trị\n​"
+      ],
+      "dap_an_dung": [
+        "*B. giảm"
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 10. Mối quan hệ giữa số lượng cung và giá cả hàng hoá vận động như thế nào với nhau?",
+      "lua_chon": [
+        "*A. Tỷ lệ nghịch.",
+        "B. Không liên quan.",
+        "C. Tỷ lệ thuận.",
+        "D. Bằng nhau.\n​"
+      ],
+      "dap_an_dung": [
+        "*A. Tỷ lệ nghịch."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 11. Khi giá cả một mặt hàng mà em thường sử dụng tăng cao do lượng người mua đông mà hàng lại khan hiếm thì vận dụng quan hệ cung - cầu, em sẽ lựa chọn cách nào dưới đây theo hướng có lợi nhất cho mình?",
+      "lua_chon": [
+        "A. Chấp nhận mua mặt hàng đó với giá cao vì đã quen dùng.",
+        "B. Đợi khi nào mặt hàng đó ổn định thì tiếp tục mua.",
+        "C. Bỏ hẳn không mua và không sử dụng mặt hàng đó nữa.",
+        "*D. Tìm mua một mặt hàng tương đương có giá thấp hơn.\n​"
+      ],
+      "dap_an_dung": [
+        "*D. Tìm mua một mặt hàng tương đương có giá thấp hơn.\n​"
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 12. Chị H bán quần áo, chị liên tục cập nhật và lấy những mẫu quần áo được giới trẻ ưa chuộng hiện nay. Chị H đã thực hiện biểu hiện nào của quan hệ cung – cầu?",
+      "lua_chon": [
+        "*A. Cung – cầu tác động lẫn nhau.",
+        "B. Cung – cầu ảnh hưởng đến giá cả thị trường.",
+        "C. Giá cả thị trường ảnh hưởng đến cung – cầu.",
+        "D. Vai trò của quan hệ cung – cầu.\n​"
+      ],
+      "dap_an_dung": [
+        "*A. Cung – cầu tác động lẫn nhau."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 13. Chị M, N, K, H cùng bán hàng trái cây, thời gian gần đây có thêm nhiều cửa hàng trái cây mới mà số lượng người mua thì ít nên việc buôn bán thường bị thua lỗ. Chị M đã chuyển sang bán rau cải vì mặt hàng này còn ít người bán, chị N thì mở rộng thêm quy mô và nhập về nhiều hàng hơn trước, chị K thì không thay đổi gì, còn chị H thì đi tìm thị trường có thể tiêu thụ hàng hóa tốt hơn để buôn bán. Trường hợp này những ai đã thực hiện tốt tác động của quan hệ cung - cầu để góp phần duy trì hoạt động sản xuất kinh doanh?",
+      "lua_chon": [
+        "*A. Chị M và chị H.",
+        "B. Chị M và chị K.",
+        "C. Chị H và chị N.",
+        "D. Chị N và chị M.\n​"
+      ],
+      "dap_an_dung": [
+        "*A. Chị M và chị H."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 14. Biểu hiện nào dưới đây không phải là cung?",
+      "lua_chon": [
+        "A. Quần áo được bày bán ở các cửa hàng thời trang.",
+        "B. Đồng bằng sông Cửu Long chuẩn bị thu hoạch 10 tấn lúa để xuất khẩu.",
+        "C. Công ty sơn hàng tháng sản xuất được 3 triệu thùng sơn để đưa ra thị trường.",
+        "*D. Rau sạch được các hộ gia đình trồng để ăn, không bán.\n​"
+      ],
+      "dap_an_dung": [
+        "*D. Rau sạch được các hộ gia đình trồng để ăn, không bán.\n​"
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 15. Trong sản xuất và lưu thông hàng hóa, nhà sản xuất sẽ quyết định thu hẹp sản xuất, kinh doanh khi.",
+      "lua_chon": [
+        "A. cung giảm.",
+        "*B. cầu giảm.",
+        "C. cung tăng.",
+        "D. cầu tăng.\n​"
+      ],
+      "dap_an_dung": [
+        "*B. cầu giảm."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 16. Khi cầu của người tiêu dùng về mặt hàng nào đó tăng cao thì người sản xuất sẽ làm theo phương án nào dưới đây?",
+      "lua_chon": [
+        "A. Giữ nguyên quy mô sản xuất.",
+        "B. Tái cơ cấu sản xuất.",
+        "*C. Mở rộng sản xuất.",
+        "D. Thu hẹp sản xuất.\n​"
+      ],
+      "dap_an_dung": [
+        "*C. Mở rộng sản xuất."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 17. Nhờ sự gia tăng nhanh chóng của việc sử dụng Internet, người tiêu dùng Việt Nam ngày càng có xu hướng mua hàng qua mạng nhiều hơn. Chính vì vậy, các Website thương mại điện tử như Lazada, Tiki, Shopee, Sendo và các trang mạng xã hội như Facebook, Zalo, Viber,... đang bùng nổ trong những năm gần đây. Việc tiêu dùng qua mạng gia tăng và sự phát triển của các Website điện tử đã thể hiện nội dung nào dưới đây của quan hệ cung - cầu?",
+      "lua_chon": [
+        "A. Giá cả thị trường ảnh hưởng đến cung - cầu.",
+        "B. Cung - cầu độc lập với nhau.",
+        "C. Cung - cầu ảnh hưởng tới giá cả thị trường.",
+        "*D. Cung - cầu tác động lẫn nhau.\n​"
+      ],
+      "dap_an_dung": [
+        "*D. Cung - cầu tác động lẫn nhau.\n​"
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 18. Tại các thành phố lớn, khách hàng dưới 35 tuổi có nhu cầu mua nhà ngày càng tăng. Tuy nhiên, để mua được một căn nhà là điều không dễ dàng vì giá nhà cao so với thu nhập của khách hàng. Ngoài ra, quỹ đất dùng cho nhà ở xã hội và số lượng các căn hộ hạn chế trong khi dân số luôn gia tăng ở các thành phố lớn khiến cho cơ hội mua được nhà càng khó khăn hơn. Trong trường hợp này, nhân tố nào không ảnh hưởng đến lượng cầu về nhà ở?",
+      "lua_chon": [
+        "A. Quy mô dân số.",
+        "*B. Số lượng người cung ứng sản phẩm.",
+        "C. Giá cả hàng hóa (nhà).",
+        "D. Thu nhập của người tiêu dùng.\n​"
+      ],
+      "dap_an_dung": [
+        "*B. Số lượng người cung ứng sản phẩm."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 19. Trong điều kiện cầu không thay đổi, sự thay đổi giá của các yếu tố đầu vào như xăng dầu, nhân công,… sẽ ảnh hưởng như thế nào đến cung?",
+      "lua_chon": [
+        "*A. Giảm giá yếu tố đầu vào sẽ giảm chi phí sản xuất và làm tăng cung.",
+        "B. Giảm giá yếu tố đầu vào sẽ giảm chi phí sản xuất và làm giảm cung.",
+        "C. Tăng giá yếu tố đầu vào sẽ làm giảm chi phí sản xuất và giảm cung.",
+        "D. Sự thay đổi giá cả yếu tố đầu vào không tác động đến cung.\n​"
+      ],
+      "dap_an_dung": [
+        "*A. Giảm giá yếu tố đầu vào sẽ giảm chi phí sản xuất và làm tăng cung."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 20. Theo Bộ Khoa học và công nghệ, hầu hết người tiêu dùng tham gia khảo sát cho biết, sẵn sàng chi tăng thêm đối với sản phẩm hàng Việt Nam chất lượng cao, có ưu điểm về truy xuất được nguồn gốc, thành phần tốt cho sức khỏe, đạt chứng nhận tiêu chuẩn chất lượng, chứng nhận hữu cơ, sản xuất từ nguyên liệu thân thiện với môi trường,... Đồng thời, có 43% người tiêu dùng được khảo sát lo ngại doanh nghiệp sử dụng chất cấm trong sản xuất và bảo quản, nguyên liệu không đảm bảo chất lượng để sản xuất. Liên quan đến vấn đề trên, thời gian qua, Cuộc vận động \"Người Việt Nam ưu tiên dùng hàng Việt Nam\" rõ ràng đã mang lại những hiệu quả hết sức to lớn. Thứ trưởng Bộ Công Thương Đỗ Thắng Hải cho hay, hiện nay, tỷ lệ hàng Việt Nam tại hệ thống siêu thị, trung tâm thương mại đã lên đến 80 - 90%, riêng tỷ lệ hàng Việt tại chuỗi siêu thị Go của Tập đoàn Central Retail đã lên đến 94 - 96%; tại chợ truyền thống đạt 60 - 70%,... Nội dung nào sau đây cho thấy kết quả cạnh tranh của hàng hóa Việt Nam ở thị trường nội địa?",
+      "lua_chon": [
+        "A. Nhà nước triển khai rộng rãi cuộc vận động “Người Việt Nam ưu tiên dùng hàng Việt Nam”.",
+        "B. Người tiêu dùng sẵn sàng chi tăng thêm đối với sản phẩm hàng Việt Nam chất lượng cao.",
+        "C. 43% người tiêu dùng được khảo sát lo ngại doanh nghiệp sử dụng chất cấm trong sản xuất và bảo quản.",
+        "*D. Tỷ lệ hàng Việt Nam tại hệ thống siêu thị, trung tâm thương mại đã lên đến 80 - 90%.\n​"
+      ],
+      "dap_an_dung": [
+        "*D. Tỷ lệ hàng Việt Nam tại hệ thống siêu thị, trung tâm thương mại đã lên đến 80 - 90%.\n​"
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 21. Theo Bộ Khoa học và công nghệ, hầu hết người tiêu dùng tham gia khảo sát cho biết, sẵn sàng chi tăng thêm đối với sản phẩm hàng Việt Nam chất lượng cao, có ưu điểm về truy xuất được nguồn gốc, thành phần tốt cho sức khỏe, đạt chứng nhận tiêu chuẩn chất lượng, chứng nhận hữu cơ, sản xuất từ nguyên liệu thân thiện với môi trường,... Đồng thời, có 43% người tiêu dùng được khảo sát lo ngại doanh nghiệp sử dụng chất cấm trong sản xuất và bảo quản, nguyên liệu không đảm bảo chất lượng để sản xuất. Liên quan đến vấn đề trên, thời gian qua, Cuộc vận động \"Người Việt Nam ưu tiên dùng hàng Việt Nam\" rõ ràng đã mang lại những hiệu quả hết sức to lớn. Thứ trưởng Bộ Công Thương Đỗ Thắng Hải cho hay, hiện nay, tỷ lệ hàng Việt Nam tại hệ thống siêu thị, trung tâm thương mại đã lên đến 80 - 90%, riêng tỷ lệ hàng Việt tại chuỗi siêu thị Go của Tập đoàn Central Retail đã lên đến 94 - 96%; tại chợ truyền thống đạt 60 - 70%,... Đâu không là đại diện cho phía cung trong nền kinh tế trong đoạn thông tin trên?",
+      "lua_chon": [
+        "A. Tập đoàn Central Retail.",
+        "*B. Bộ Công thương.",
+        "C. Doanh nghiệp.",
+        "D. Trung tâm thương mại.\n​"
+      ],
+      "dap_an_dung": [
+        "*B. Bộ Công thương."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 22. Theo Bộ Khoa học và công nghệ, hầu hết người tiêu dùng tham gia khảo sát cho biết, sẵn sàng chi tăng thêm đối với sản phẩm hàng Việt Nam chất lượng cao, có ưu điểm về truy xuất được nguồn gốc, thành phần tốt cho sức khỏe, đạt chứng nhận tiêu chuẩn chất lượng, chứng nhận hữu cơ, sản xuất từ nguyên liệu thân thiện với môi trường,... Đồng thời, có 43% người tiêu dùng được khảo sát lo ngại doanh nghiệp sử dụng chất cấm trong sản xuất và bảo quản, nguyên liệu không đảm bảo chất lượng để sản xuất. Liên quan đến vấn đề trên, thời gian qua, Cuộc vận động \"Người Việt Nam ưu tiên dùng hàng Việt Nam\" rõ ràng đã mang lại những hiệu quả hết sức to lớn. Thứ trưởng Bộ Công Thương Đỗ Thắng Hải cho hay, hiện nay, tỷ lệ hàng Việt Nam tại hệ thống siêu thị, trung tâm thương mại đã lên đến 80 - 90%, riêng tỷ lệ hàng Việt tại chuỗi siêu thị Go của Tập đoàn Central Retail đã lên đến 94 - 96%; tại chợ truyền thống đạt 60 - 70%,... Yếu tố nào ảnh hưởng tới cầu hàng hóa trong đoạn thông tin trên?",
+      "lua_chon": [
+        "A. Chi phí sản xuất.",
+        "B. Thu nhập dân cư.",
+        "*C. Thị hiếu tiêu dùng.",
+        "D. Giá cả hàng hóa.\n​CHỦ ĐỀ 2: LẠM PHÁT, THẤT NGHIỆP\n​"
+      ],
+      "dap_an_dung": [
+        "*C. Thị hiếu tiêu dùng."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 1. Trong nền kinh tế, khi mức độ tăng của giá cả ở hai con số trở lên hằng năm, gây bất ổn nghiêm trọng trong nền kinh tế khi đó lạm phát của nền kinh tế ở mức độ.",
+      "lua_chon": [
+        "A. lạm phát vừa phải.",
+        "*B. lạm phát phi mã.",
+        "C. siêu lạm phát.",
+        "D. lạm phát tượng trưng.\n​"
+      ],
+      "dap_an_dung": [
+        "*B. lạm phát phi mã."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 2. Ở nước ta hiện nay, thực hiện tốt nội dung nào dưới đây sẽ góp phần trực tiếp giải quyết vấn đề thất nghiệp?",
+      "lua_chon": [
+        "A. Sử dụng nguồn quỹ bảo trợ xã hội.",
+        "B. Tận dụng tối đa mọi nguồn nhân lực.",
+        "C. Khuyến khích để phát triển tài năng",
+        "*D. Phát triển kinh tế du lịch cộng đồng.\n​"
+      ],
+      "dap_an_dung": [
+        "*D. Phát triển kinh tế du lịch cộng đồng.\n​"
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 3. Năm 1985, Việt Nam tiến hành đổi tiền theo Quyết định số 01/HĐBT-TĐ ngày 13/9/1985. Sau cuộc đổi tiền, nền kinh tế rơi vào tình trạng lạm phát tăng cao: CPI năm 1986 tăng lên 114,7%, năm 1987 là 323,1% , năm 1988 là 393%. Lạm phát ở Việt Nam trong giai đoạn 1986 – 1988 thuộc loại lạm phát nào dưới đây?",
+      "lua_chon": [
+        "A. Lạm phát nghiêm trọng.",
+        "B. Siêu lạm phát.",
+        "C. Lạm phát vừa phải.",
+        "*D. Lạm phát phi mã.\n​"
+      ],
+      "dap_an_dung": [
+        "*D. Lạm phát phi mã.\n​"
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 4. Khẳng định nào dưới đây là sai khi nói về lạm phát phi mã?",
+      "lua_chon": [
+        "A. Là lạm phát 2 - 3 con số (10% − <1000% hằng năm).",
+        "*B. Là lạm phát mà ở đó đồng tiền mất giá nghiêm trọng.",
+        "C. Là lạm phát mà ở đó giá trị đồng tiền mất giá nhanh chóng.",
+        "D. Là lạm phát gây ảnh hưởng xấu tới hoạt động của nền kinh tế.\n​"
+      ],
+      "dap_an_dung": [
+        "*B. Là lạm phát mà ở đó đồng tiền mất giá nghiêm trọng."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 5. Khi lạm phát xảy ra làm cho giá cả hàng hóa không ngững tăng, dẫn đến tình trạng tiêu cực nào dưới đây đối với nền kinh tế?",
+      "lua_chon": [
+        "*A. Đầu cơ tích trữ hàng hóa.",
+        "B. Đẩy mạnh sản xuất, kinh doanh.",
+        "C. Nhiều công ty nhỏ thành lập mới.",
+        "D. Nhiều người có việc làm mới.\n​"
+      ],
+      "dap_an_dung": [
+        "*A. Đầu cơ tích trữ hàng hóa."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 6. Đối với các doanh nghiệp, khi nền kinh tế có dấu hiệu lạm phát việc làm nào dưới đây sẽ góp phần hỗ trợ các doanh nghiệp phục hồi vượt qua khủng hoảng?",
+      "lua_chon": [
+        "*A. Cho vay vốn ưu đãi với lãi xuất thấp.",
+        "B. Giảm lượng tiền doanh nghiệp vay.",
+        "C. Thắt chặt việc xuất khẩu của doanh nghiệp.",
+        "D. Dừng sản xuất để đợt hết lạm phát.\n​"
+      ],
+      "dap_an_dung": [
+        "*A. Cho vay vốn ưu đãi với lãi xuất thấp."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 7. Mức độ lạm phát vừa phải sẽ.",
+      "lua_chon": [
+        "A. kìm hãm sự phát triển của nền kinh tế.",
+        "B. không có tác động gì tới nền kinh tế.",
+        "*C. kích thích sản xuất kinh doanh phát triển.",
+        "D. đẩy nền kinh tế rơi vào tình trạng khủng hoảng.\n​"
+      ],
+      "dap_an_dung": [
+        "*C. kích thích sản xuất kinh doanh phát triển."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 8. Khi lạm phát có nguy cơ diễn biến tiêu cực, để hạn chế những khó khăn đối với người lao động, Nhà nước cần tăng cường việc làm nào đối với những người gặp khó khăn?",
+      "lua_chon": [
+        "*A. Hỗ trợ thu nhập.",
+        "B. Đẩy mạnh thu thuế.",
+        "C. Cho hưởng bảo biểm xã hội một lần.",
+        "D. Đánh thuế thu nhập cá nhân.\n​"
+      ],
+      "dap_an_dung": [
+        "*A. Hỗ trợ thu nhập."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 9. Đâu là nguyên nhân chủ quan dẫn đến người lao động có nguy cơ lâm vào tình trạng thất nghiệp?",
+      "lua_chon": [
+        "A. Do cơ chế tinh giảm lao động.",
+        "B. Do tái cấu trúc hoạt động.",
+        "C. Do đơn hàng công ty sụt giảm.",
+        "*D. Do thiếu kỹ năng làm việc.\n​"
+      ],
+      "dap_an_dung": [
+        "*D. Do thiếu kỹ năng làm việc.\n​"
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 10. Để tìm được việc làm phù hợp với bản thân, học sinh cần trang bị cho mình những kiến thức cơ bản về nghề nghiệp, trau dồi các kĩ năng mềm, nắm được xu thế của thị trường việc làm, tự đánh giá được sở trường, nguyện vọng và điều kiện của bản thân. Điều này giúp cho học sinh.",
+      "lua_chon": [
+        "*A. Định hướng nghề nghiệp đúng đắn.",
+        "B. Lựa chọn nghề nghiệp có thu nhập cao.",
+        "C. Chọn nghề nghiệp theo định hướng gia đình.",
+        "D. Chọn nghề nghiệp theo xu thế của thời đại.\n​"
+      ],
+      "dap_an_dung": [
+        "*A. Định hướng nghề nghiệp đúng đắn."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 11. Khi lạm phát có nguy cơ diễn biến tiêu cực, để hạn chế những khó khăn đối với người lao động, nhà nước cần tăng cường việc làm nào đối với những người gặp khó khăn?",
+      "lua_chon": [
+        "*A. Hỗ trợ thu nhập.",
+        "B. Đẩy mạnh thu thuế.",
+        "C. Hưởng bảo biểm xã hội một lần.",
+        "D. Đánh thuế thu nhập cá nhân.\n​CHỦ ĐỀ 3: THỊ TRƯỜNG LAO ĐỘNG VÀ VIỆC LÀM\n​"
+      ],
+      "dap_an_dung": [
+        "*A. Hỗ trợ thu nhập."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 1. Lao động là hoạt động có mục đích, có ý thức của con người nhằm.",
+      "lua_chon": [
+        "*A. tạo ra các sản phẩm phục vụ cho nhu cầu của đời sống xã hội.",
+        "B. tạo ra các nhu yếu phẩm phục vụ cho nhu cầu của đời sống xã hội.",
+        "C. tạo ra các giá trị tinh thần cho xã hội.",
+        "D. tạo ra các giá trị vật chất cho xã hội.\n​"
+      ],
+      "dap_an_dung": [
+        "*A. tạo ra các sản phẩm phục vụ cho nhu cầu của đời sống xã hội."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 2. Thị trường lao động là nơi thực hiện các quan hệ xã hội giữa.",
+      "lua_chon": [
+        "*A. người bán sức lao động và người mua sức lao động.",
+        "B. người bán và người mua.",
+        "C. người sản xuất và người tiêu dùng.",
+        "D. người lao động làm thuê và người bán sức lao động.\n​"
+      ],
+      "dap_an_dung": [
+        "*A. người bán sức lao động và người mua sức lao động."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 3. Hoạt động tạo ra thu nhập và không bị pháp luật cấm gọi là.",
+      "lua_chon": [
+        "*A. việc làm.",
+        "B. lao động.",
+        "C. thị trường lao động.",
+        "D. tuyển dụng.\n​"
+      ],
+      "dap_an_dung": [
+        "*A. việc làm."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 4. Thông qua dịch vụ kết nối nhà tuyển dụng và người lao động, thị trường việc làm giúp người lao động.",
+      "lua_chon": [
+        "*A. tìm được chỗ làm phù hợp.",
+        "B. tìm được người thích hợp.",
+        "C. đạt được trạng thái cân bằng cung – cầu.",
+        "D. có thu nhập ổn định.\n​"
+      ],
+      "dap_an_dung": [
+        "*A. tìm được chỗ làm phù hợp."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 5. Một trong những xu hướng của thị trường lao động Việt Nam hiện nay là.",
+      "lua_chon": [
+        "*A. gia tăng số lượng lao động trên các nền tảng công nghệ.",
+        "B. gia tăng số lượng lao động giản đơn.",
+        "C. giảm số lượng lao động trong các lĩnh vực công nghệ.",
+        "D. ưu tiên lao động giản đơn so với lao động có trình độ chuyên môn.\n​"
+      ],
+      "dap_an_dung": [
+        "*A. gia tăng số lượng lao động trên các nền tảng công nghệ."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 6. Một trong những xu hướng của thị trường lao động Việt Nam hiện nay là.",
+      "lua_chon": [
+        "*A. chuyển dịch nghề nghiệp gắn với các kĩ năng mềm.",
+        "B. người lao động chỉ cần tập trung vào những kĩ năng cứng được đào tạo bài bản.",
+        "C. giảm số lượng lao động trong các lĩnh vực công nghệ.",
+        "D. ưu tiên lao động giản đơn so với lao động có trình độ chuyên môn.\n​"
+      ],
+      "dap_an_dung": [
+        "*A. chuyển dịch nghề nghiệp gắn với các kĩ năng mềm."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 7. Một trong những xu hướng của thị trường lao động Việt Nam hiện nay là.",
+      "lua_chon": [
+        "*A. lao động giản đơn sẽ trở nên yếu thế.",
+        "B. tập trung phát triển nguồn lao động giản đơn.",
+        "C. gia tăng số lượng lao động giản đơn.",
+        "D. ưu tiên lao động giản đơn so với lao động có trình độ chuyên môn.\n​"
+      ],
+      "dap_an_dung": [
+        "*A. lao động giản đơn sẽ trở nên yếu thế."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 8. Những trường hợp nào sau đây là lao động “phi chính thức”?",
+      "lua_chon": [
+        "*A. những lao động làm việc không có hợp đồng lao động.",
+        "B. những lao động có trình độ cao đẳng, đại học trở lên.",
+        "C. những lao động làm việc quá thời gian theo quy định của Luật lao động.",
+        "D. những lao động được đào tạo ngành nghề thành thạo.\n​"
+      ],
+      "dap_an_dung": [
+        "*A. những lao động làm việc không có hợp đồng lao động."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 10. Những trường hợp nào sau đây thuộc nhóm lao động giản đơn?",
+      "lua_chon": [
+        "*A. Bán hàng hóa trên đường phố.",
+        "B. Phát triển phần mềm.",
+        "C. Chuyên viên dữ liệu và truyền thông.",
+        "D. Kỹ sư cơ khí, điện tử, tự động hóa.\n​"
+      ],
+      "dap_an_dung": [
+        "*A. Bán hàng hóa trên đường phố."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 11. Cung và cầu lao động tăng không đều giữa các ngành nghề sẽ dẫn đến.",
+      "lua_chon": [
+        "*A. mất cân đối cung – cầu về lao động.",
+        "B. cân đối nguồn nhân lực giữa các ngành.",
+        "C. đảm bảo người lao động dễ dàng kiếm được việc làm.",
+        "D. mất cân đối về cơ cấu ngành nghề.\n​"
+      ],
+      "dap_an_dung": [
+        "*A. mất cân đối cung – cầu về lao động."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 12. Khi Nhà nước quy định tăng mức lương cơ bản cho người lao động thì cung – cầu về lao động sẽ diễn biến như thế nào?",
+      "lua_chon": [
+        "*A. Mức cung về lao động sẽ tăng lên, mức cầu về lao động sẽ giảm đi.",
+        "B. Mức cung về lao động sẽ giảm đi, mức cầu về lao động sẽ tăng lên.",
+        "C. Mức cung và cầu về lao động sẽ không thay đổi.",
+        "D. Mức cung về lao động sẽ giảm đi, mức cầu về lao động sẽ không đổi.\n​"
+      ],
+      "dap_an_dung": [
+        "*A. Mức cung về lao động sẽ tăng lên, mức cầu về lao động sẽ giảm đi."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 13. Sau khi tốt nghiệp THPT  3 học sinh T, H, K là bạn thân nhưng có 3 quyết định khác nhau về tương lai của mình. T cho rằng để có nghề nghiệp ổn định và có thu nhập cao thì bản thân cần phải tập trung vừa học tập thật tốt ngành nghề đã chọn vừa phải rèn luyện một số kĩ năng mềm cần thiết. H lại cho rằng chỉ cần tập trung học thật giỏi ngành nghề đã chọn là được. Riêng K thì nghĩ rằng học ngành nghề chi cho mất thời gian, chỉ cần tốt nghiệp xong là K sẽ đi làm kiếm tiền để dành sau này làm vốn kinh doanh. Theo em quan điểm của bạn học sinh nào phù hợp với xu hướng của thị trường lao động ở nước ta hiện nay?",
+      "lua_chon": [
+        "*A. Học sinh T.",
+        "B. Học sinh T và học sinh H.",
+        "C. Học sinh H và học sinh K.",
+        "D. Học sinh H.\n​"
+      ],
+      "dap_an_dung": [
+        "*A. Học sinh T."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 14. Sau khi tốt nghiệp THPT em L có nguyện vọng sẽ đăng kí xét tuyển vào ngành công nghệ thông tin vì từ nhỏ em đã rất giỏi về tin học và cho rằng đây là nghành nghề sẽ giúp em kiếm được nhiều tiền trong tương lai. Mẹ L là bà H rất ủng hộ quyết định của con gái mình. Riêng bố của L là ông T nhất quyết không đồng ý vì cho rằng công nghệ thông tin là ngành nghề của con trai học, L là con gái nên học ngành sư phạm để sau này trở thành một cô giáo thì phù hợp hơn. Anh trai của L là G giải thích cho bố hiểu xu hướng ngành nghề hiện nay và khuyên bố nên suy nghĩ lại. Những ai sau đây hiểu đúng xu hướng của thị trường lao động nước ta hiện nay trong việc định hướng nghề nghiệp của bản thân và những người xung quanh?",
+      "lua_chon": [
+        "*A. Em L, bà H và anh G.",
+        "B. Em L, bà H và ông T.",
+        "C. Bà H, ông T và anh G.",
+        "D. Em L và anh G.\n​"
+      ],
+      "dap_an_dung": [
+        "*A. Em L, bà H và anh G."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 15. Hiện nay các hình thức làm việc như làm việc trong các hộ kinh doanh gia đình, hộ kinh doanh cá thể, giúp việc trong gia đình, những người lao động tự do, bán hàng rong…ở Việt Nam có xu hướng gia tăng. Loại hình lao động này được gọi là.",
+      "lua_chon": [
+        "*A. lao động phi chính thức.",
+        "B. lao động tự do.",
+        "C. lao động chính thức.",
+        "D. lao động bán tự do.\n​CHỦ ĐỀ 4: Ý TƯỞNG KINH DOANH\n​"
+      ],
+      "dap_an_dung": [
+        "*A. lao động phi chính thức."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 1. Những điều kiện, hoàn cảnh thuận lợi để chủ thể kinh tế thực hiện được mục tiêu kinh doanh được gọi là.",
+      "lua_chon": [
+        "A. cơ hội làm ăn.",
+        "B. cơ hội buôn bán.",
+        "*C. cơ hội kinh doanh.",
+        "D. cơ hội thu lợi nhuận.\n​"
+      ],
+      "dap_an_dung": [
+        "*C. cơ hội kinh doanh."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 2. Những suy nghĩ, hành động sáng tạo, có tính khả thi, có thể đem lại lợi nhuận trong kinh doanh được gọi là.",
+      "lua_chon": [
+        "*A. ý tưởng kinh doanh.",
+        "B. ý tưởng khởi nghiệp.",
+        "C. ý tưởng buôn bán.",
+        "D. ý tưởng sản xuất.\n​"
+      ],
+      "dap_an_dung": [
+        "*A. ý tưởng kinh doanh."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 3. Trong các nguồn giúp tạo ý tưởng kinh doanh dưới đây, yếu tố nào không thuộc về cơ hội bên ngoài của các chủ thể sản xuất kinh doanh?",
+      "lua_chon": [
+        "A. Nhu cầu của thị trường.",
+        "B. Sự cạnh tranh giữa các chủ thể.",
+        "*C. Khả năng huy động các nguồn lực.",
+        "D. Chính sách vĩ mô của nhà nước.\n​"
+      ],
+      "dap_an_dung": [
+        "*C. Khả năng huy động các nguồn lực."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 4. Trong các nguồn giúp tạo ý tưởng kinh doanh dưới đây, yếu tố nào không thuộc về cơ hội bên ngoài của các chủ thể sản xuất kinh doanh?",
+      "lua_chon": [
+        "A. Nhu cầu của thị trường.",
+        "B. Sự cạnh tranh giữa các chủ thể.",
+        "*C. Năng khiếu, sở thích của bản thân.",
+        "D. Chính sách vĩ mô của nhà nước.\n​"
+      ],
+      "dap_an_dung": [
+        "*C. Năng khiếu, sở thích của bản thân."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 5. Có chiến lược kinh doanh rõ ràng, biết xác định mục tiêu ngắn hạn, trung hạn, dài hạn đó là biểu hiện cho năng lực nào dưới đây của người kinh doanh?",
+      "lua_chon": [
+        "A. Năng lực trách nhiệm với xã hội.",
+        "B. Năng lực chuyên môn.",
+        "*C. Năng lực định hướng chiến lược.",
+        "D. Năng lực nắm bắt cơ hội.\n​"
+      ],
+      "dap_an_dung": [
+        "*C. Năng lực định hướng chiến lược."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 6. Đạo đức kinh doanh là tập hợp các nguyên tắc, chuẩn mực đạo đức cơ bản được biểu hiện cụ thể trong lĩnh vực.",
+      "lua_chon": [
+        "A. sản xuất.",
+        "B. phân phối.",
+        "C. tiêu dùng.",
+        "*D. kinh doanh.\n​"
+      ],
+      "dap_an_dung": [
+        "*D. kinh doanh.\n​"
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 7. Biết tạo ra sự khác biệt trong ý tưởng kinh doanh, phân tích được cơ hội và thách thức trong công việc kinh doanh của bản thân đó là biểu hiện cho năng lực nào của người kinh doanh?",
+      "lua_chon": [
+        "A. Năng lực thiết lập quan hệ.",
+        "B. Năng lực tổ chức, lãnh đạo.",
+        "C. Năng lực chuyên môn.",
+        "*D. Năng lực phân tích, sáng tạo.\n​"
+      ],
+      "dap_an_dung": [
+        "*D. Năng lực phân tích, sáng tạo.\n​"
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 8. Các nguồn giúp tạo ý tưởng kinh doanh của chủ thể sản xuất kinh doanh xuất phát từ yếu tố nào dưới đây?",
+      "lua_chon": [
+        "A. Khó khăn của chủ thể sản xuất.",
+        "B. Điểm yếu nội tại và khó khăn bên ngoài.",
+        "*C. Lợi thế nội tại và cơ hội bên ngoài.",
+        "D. Mâu thuẫn của chủ thể sản xuất.\n​"
+      ],
+      "dap_an_dung": [
+        "*C. Lợi thế nội tại và cơ hội bên ngoài."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 9. Yếu tố nào sau đây là lợi thế nội tại để tạo ý tưởng kinh doanh?",
+      "lua_chon": [
+        "A. Thuận lợi từ chính sách vĩ mô của Nhà nước.",
+        "B.  Nguồn cung ứng nguyên vật liệu dồi dào.",
+        "*C. Đam mê và hiểu biết của chủ thể kinh doanh.",
+        "D. Nhu cầu mới chưa được đáp ứng từ thị trường.\n​"
+      ],
+      "dap_an_dung": [
+        "*C. Đam mê và hiểu biết của chủ thể kinh doanh."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 10. Người biết định hướng chiến lược, năng động, sáng tạo, nắm bắt cơ hội kinh doanh là thể hiện năng lực nào sau đây của người kinh doanh?",
+      "lua_chon": [
+        "A. Năng lực chuyên môn.",
+        "B. Năng lực quản lý.",
+        "*C. Năng lực lãnh đạo.",
+        "D. Năng lực học tập.\n​"
+      ],
+      "dap_an_dung": [
+        "*C. Năng lực lãnh đạo."
+      ],
+      "type": "multiple_choice"
+    },
+    {
+      "cau_hoi": "Câu 11. Chủ một cửa hàng bách hóa tổng hợp rất đông khách ở Hà Nội nói rằng: ‘‘Đối với khách hàng đến mua ở cửa hàng chúng tôi. Chỉ cần đến mua lần thứ 3 là tôi đã nhớ tên của họ. Dù khá đông khách nhưng tôi thường để ý hỏi thăm các thông tin về khách hàng và ghi nhớ chúng. Có nhiều khách hàng rất bất ngờ khi tôi nhớ tên của họ và hỏi thăm sao khá lâu không thấy họ đến cửa hàng’’. Việc chủ cửa hàng đó coi trọng việc ghi nhớ tên của khách hàng làm cho khách hàng cảm thấy được tôn trọng, thân thiết, có cảm giác như người nhà. Vì vậy, những khách hàng quen ngày càng nhiều và công việc làm ăn ngày càng phát triển mặc dù khu vực đó có rất nhiều cửa hàng tương tự. Thông tin trên đề cập đến phẩm chất năng lực nào dưới đây của chủ thể kinh doanh?",
+      "lua_chon": [
+        "A. Năng lực tham gia công tác xã hội.",
+        "B. Năng lực lập kế hoạch kinh doanh.",
+        "*C. Năng lực thiết lập quan hệ.",
+        "D. Năng lực điều hành."
+      ],
+      "dap_an_dung": [
+        "*C. Năng lực thiết lập quan hệ."
+      ],
+      "type": "multiple_choice"
+    }
+  ]
+};
+        
+        
+                const backgroundMusic = null;
+                const correctAnswerSound = new Audio('./sounds/correct.mp3');
+                const incorrectAnswerSound = new Audio('./sounds/incorrect.mp3');
+            
+        const ICONS = {
+            volumeOn: '<svg viewBox="0 0 24 24"><path d="M14,3.23V5.29C16.89,6.15 19,8.83 19,12C19,15.17 16.89,17.84 14,18.7V20.77C18,19.86 21,16.28 21,12C21,7.72 18,4.14 14,3.23M16.5,12C16.5,10.23 15.5,8.71 14,7.97V16C15.5,15.29 16.5,13.76 16.5,12M3,9V15H7L12,20V4L7,9H3Z"></path></svg>',
+            volumeOff: '<svg viewBox="0 0 24 24"><path d="M12,4L7,9H3V15H7L12,20V4M14,3.23V5.29C16.89,6.15 19,8.83 19,12C19,13.91 18.1,15.61 16.8,16.8L14,14V7.97C15.5,8.71 16.5,10.23 16.5,12C16.5,12.33 16.44,12.65 16.34,12.94L14.38,10.98L14,10.61V3.23Z M21.46,23.96L19.7,22.2C18.3,23.32 16.55,24 14.75,24C10.75,24 7.15,21.81 4.55,19.21L2.48,17.14L3.9,15.73L21.46,23.96Z"></path></svg>'
+        };
+
+        let appState = { 
+            currentUser: '', playerID: '', currentQuiz: [], quizTopic: '', originalQuizOrder: [], 
+            currentQuestionIndex: 0, score: 0, isShuffled: false, userAnswers: [], trueFalseAnswers: {}, isQuizStarted: false, 
+            quizStartTime: null, currentScreen: null, shuffledQuizMap: [], shuffledOptionsMap: [], 
+            feedbackTimeoutId: null,
+            isMasterMuted: false, isMusicMuted: false, isCorrectSoundMuted: false, isIncorrectSoundMuted: false,
+            isAutoAdvanceEnabled: false,
+            currentModalHistory: null,
+            historySidebarVisible: true
+        };
+
+        const pillColorConfig = {
+            baseClasses: 'px-4 py-2 rounded-full text-white font-semibold shadow-md transition-transform transform hover:scale-105',
+            selectedClasses: 'bg-gray-500 hover:bg-gray-600',
+            colors: [
+                { name: 'blue', classes: 'bg-blue-500 hover:bg-blue-600' },
+                { name: 'green', classes: 'bg-green-500 hover:bg-green-600' },
+                { name: 'purple', classes: 'bg-purple-500 hover:bg-purple-600' }
+            ]
+        };
+        let largeSearchMatches = [];
+        let currentMatchIndex = -1;
+        
+        document.addEventListener('DOMContentLoaded', () => { 
+            initEventListeners(); 
+            initHistoryEventListeners();
+            checkLogin(); 
+        });
+        
+        function checkLogin() { 
+            const savedUser = localStorage.getItem('quizAppUser'); 
+            if (savedUser) { 
+                appState.currentUser = savedUser; 
+                document.getElementById('user-greeting').textContent = `Xin chào, ${appState.currentUser}!`; 
+                showScreen('home-screen'); 
+            } else { 
+                showScreen('login-screen'); 
+            } 
+        }
+        
+        function initEventListeners() {
+            document.getElementById('login-btn').addEventListener('click', () => { 
+                const username = document.getElementById('username-input').value.trim(); 
+                if (username) { 
+                    appState.currentUser = username; 
+                    localStorage.setItem('quizAppUser', username); 
+                    document.getElementById('user-greeting').textContent = `Xin chào, ${appState.currentUser}!`; 
+                    showScreen('home-screen'); 
+                } else { 
+                    alert('Vui lòng nhập tên của bạn.'); 
+                } 
+            });
+            document.getElementById('menu-shuffle-btn').addEventListener('click', toggleShuffle);
+            document.getElementById('menu-start-btn').addEventListener('click', startQuizFromMenu);
+
+            const settingsIcon = document.getElementById('settings-icon-container');
+            const settingsPanel = document.getElementById('settings-panel');
+            const masterVolumeBtn = document.getElementById('master-volume-btn');
+            let isLongPress = false;
+            let pressTimer;
+
+            settingsIcon.addEventListener('click', () => {
+                settingsPanel.style.display = settingsPanel.style.display === 'block' ? 'none' : 'block';
+            });
+
+            const handleMasterVolumeClick = () => {
+                appState.isMasterMuted = !appState.isMasterMuted;
+                appState.isMusicMuted = appState.isMasterMuted;
+                appState.isCorrectSoundMuted = appState.isMasterMuted;
+                appState.isIncorrectSoundMuted = appState.isMasterMuted;
+                syncSettingsUI();
+                controlBackgroundMusic();
+            };
+
+            masterVolumeBtn.addEventListener('mousedown', () => { isLongPress = false; pressTimer = setTimeout(() => { isLongPress = true; document.getElementById('detailed-audio-settings').style.display = 'block'; }, 500); });
+            masterVolumeBtn.addEventListener('mouseup', () => { clearTimeout(pressTimer); if (!isLongPress) handleMasterVolumeClick(); });
+            masterVolumeBtn.addEventListener('touchstart', (e) => { e.preventDefault(); isLongPress = false; pressTimer = setTimeout(() => { isLongPress = true; document.getElementById('detailed-audio-settings').style.display = 'block'; }, 500); });
+            masterVolumeBtn.addEventListener('touchend', (e) => { e.preventDefault(); clearTimeout(pressTimer); if (!isLongPress) handleMasterVolumeClick(); });
+
+            document.getElementById('music-toggle').addEventListener('change', (e) => { appState.isMusicMuted = !e.target.checked; controlBackgroundMusic(); syncSettingsUI(); });
+            document.getElementById('correct-sound-toggle').addEventListener('change', (e) => { appState.isCorrectSoundMuted = !e.target.checked; syncSettingsUI(); });
+            document.getElementById('incorrect-sound-toggle').addEventListener('change', (e) => { appState.isIncorrectSoundMuted = !e.target.checked; syncSettingsUI(); });
+            document.getElementById('auto-advance-toggle').addEventListener('change', (e) => { appState.isAutoAdvanceEnabled = e.target.checked; });
+        }
+
+        function initHistoryEventListeners() {
+             document.getElementById('deleteHistoryBtn').addEventListener('click', deleteHistoryFromModal);
+             document.getElementById('comparison-help-btn').addEventListener('click', () => { document.getElementById('helpModal').style.display = 'block'; });
+             initTouchGestures();
+             initComparisonMenuListeners();
+        }
+
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+            appState.currentScreen = screenId;
+            
+            const settingsIcon = document.getElementById('settings-icon-container');
+            if (screenId === 'quiz-section') {
+                settingsIcon.style.display = 'block';
+            } else {
+                settingsIcon.style.display = 'none';
+                document.getElementById('settings-panel').style.display = 'none';
+            }
+            
+            if (screenId === 'history-list-screen') {
+                renderHistoryList();
+            }
+            
+            // Hide floating bar if leaving quiz section
+            if (screenId !== 'quiz-section') {
+                document.getElementById('fixed-action-bar').style.display = 'none';
+                document.querySelector('.container').classList.remove('pb-safe');
+            }
+        }
+        
+        function showHistoryScreen() { showScreen('history-list-screen'); }
+
+        function startQuizFromMenu() { 
+            const firstQuizKey = Object.keys(QUIZ_DATA_SETS)[0]; 
+            const quizData = QUIZ_DATA_SETS[firstQuizKey]; 
+            appState.quizTopic = firstQuizKey; 
+            appState.originalQuizOrder = JSON.parse(JSON.stringify(quizData)); 
+            showScreen('quiz-section'); 
+            document.getElementById('quiz-title').textContent = appState.quizTopic; 
+            startQuiz(); 
+        }
+        
+        function startQuiz() {
+            appState.score = 0; appState.currentQuestionIndex = 0; appState.userAnswers = []; appState.trueFalseAnswers = {}; appState.isQuizStarted = true; appState.quizStartTime = Date.now(); appState.shuffledQuizMap = []; appState.shuffledOptionsMap = [];
+            
+            const quizData = appState.originalQuizOrder;
+            if (appState.isShuffled) {
+                const shuffleableIndices = quizData.map((q, i) => (q.groupId ? null : i)).filter((i) => i !== null);
+                for (let i = shuffleableIndices.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [shuffleableIndices[i], shuffleableIndices[j]] = [shuffleableIndices[j], shuffleableIndices[i]];
+                }
+                const newTempQuiz = [];
+                const newTempQuizMap = [];
+                let shuffleableIndexPointer = 0;
+                for (let i = 0; i < quizData.length; i++) {
+                    if (quizData[i].groupId) { newTempQuiz[i] = quizData[i]; newTempQuizMap[i] = i; } else {
+                        const originalIndex = shuffleableIndices[shuffleableIndexPointer];
+                        newTempQuiz[i] = quizData[originalIndex];
+                        newTempQuizMap[i] = originalIndex;
+                        shuffleableIndexPointer++;
+                    }
+                }
+                appState.currentQuiz = newTempQuiz.map(q => ({...q}));
+                appState.shuffledQuizMap = newTempQuizMap;
+            } else {
+                appState.currentQuiz = [...quizData];
+                appState.shuffledQuizMap = quizData.map((_, i) => i);
+            }
+            
+            appState.userAnswers = new Array(appState.currentQuiz.length).fill(null);
+            renderProgressBar();
+            updateProgressStats();
+
+            document.getElementById('results-container').style.display = 'none';
+            document.getElementById('retry-btn').style.display = 'none';
+            document.getElementById('submit-early-btn').style.display = 'inline-block';
+            document.getElementById('exit-btn').style.display = 'inline-block';
+            
+            // SHOW FLOATING BAR & ADD PADDING
+            document.getElementById('fixed-action-bar').style.display = 'flex';
+            document.querySelector('.container').classList.add('pb-safe');
+            
+            syncSettingsUI(); 
+            controlBackgroundMusic();
+            displayQuestion();
+        }
+
+        function syncSettingsUI() {
+            document.getElementById('master-volume-btn').innerHTML = appState.isMasterMuted ? ICONS.volumeOff : ICONS.volumeOn;
+            document.getElementById('music-toggle').checked = !appState.isMusicMuted;
+            document.getElementById('correct-sound-toggle').checked = !appState.isCorrectSoundMuted;
+            document.getElementById('incorrect-sound-toggle').checked = !appState.isIncorrectSoundMuted;
+            document.getElementById('auto-advance-toggle').checked = appState.isAutoAdvanceEnabled;
+        }
+
+        function controlBackgroundMusic() {
+            if (!backgroundMusic) return;
+            if (appState.isQuizStarted && !appState.isMasterMuted && !appState.isMusicMuted) {
+                backgroundMusic.loop = true;
+                backgroundMusic.play().catch(e => console.log("Lỗi phát nhạc nền:", e));
+            } else {
+                backgroundMusic.pause();
+                backgroundMusic.currentTime = 0;
+            }
+        }
+
+        // === PROGRESS BAR FUNCTIONS ===
+        function renderProgressBar() {
+            const barContainer = document.getElementById('progress-bar-visual');
+            barContainer.innerHTML = '';
+            const total = appState.currentQuiz.length;
+            for (let i = 0; i < total; i++) {
+                const segment = document.createElement('div');
+                segment.className = 'progress-segment';
+                segment.id = `prog-seg-${i}`;
+                barContainer.appendChild(segment);
+            }
+        }
+
+        function updateProgressBar() {
+            appState.userAnswers.forEach((ans, index) => {
+                if (ans) {
+                    const seg = document.getElementById(`prog-seg-${index}`);
+                    if (seg) {
+                        seg.className = 'progress-segment ' + (ans.isCorrect ? 'correct' : 'incorrect');
+                    }
+                }
+            });
+            const total = appState.currentQuiz.length;
+            for (let i = 0; i < total; i++) {
+                const seg = document.getElementById(`prog-seg-${i}`);
+                if (seg) {
+                    if (i === appState.currentQuestionIndex) seg.classList.add('active'); else seg.classList.remove('active');
+                }
+            }
+            updateProgressStats();
+        }
+
+        function updateProgressStats() {
+            const total = appState.currentQuiz.length;
+            let correct = 0; 
+            let incorrect = 0;
+
+            // Đếm số câu đúng và sai (chỉ tính những câu đã trả lời)
+            appState.userAnswers.forEach(ans => { 
+                if (ans) { 
+                    if (ans.isCorrect) correct++; else incorrect++; 
+                } 
+            });
+
+            // Tính phần trăm dựa trên tổng số câu hỏi
+            const correctPercent = total > 0 ? Math.round((correct / total) * 100) : 0;
+            const incorrectPercent = total > 0 ? Math.round((incorrect / total) * 100) : 0;
+
+            // Cập nhật giao diện theo yêu cầu mới
+            document.getElementById('stat-correct-ratio').textContent = `${correct}/${total}`;
+            document.getElementById('stat-correct-percent').textContent = `${correctPercent}%`;
+            
+            document.getElementById('stat-incorrect-ratio').textContent = `${incorrect}/${total}`;
+            document.getElementById('stat-incorrect-percent').textContent = `${incorrectPercent}%`;
+        }
+        
+        function displayQuestion() {
+            const container = document.getElementById('quiz-live-container');
+            if (appState.currentQuestionIndex >= appState.currentQuiz.length) { showResults(); return; }
+            updateProgressBar();
+
+            const q = appState.currentQuiz[appState.currentQuestionIndex];
+            
+            let passageHTML = '';
+            if (q.passage) {
+                let passageText = q.passage;
+                const qNumMatch = q.cau_hoi.match(/^Câu\s*(\d+)/);
+                if (qNumMatch) {
+                    const qNum = qNumMatch[1];
+                    const titleRegex = new RegExp(`^Câu\\s*${qNum}\\s*[:.]*\\s*`, 'i');
+                    passageText = passageText.replace(titleRegex, '');
+                }
+                passageHTML = `<div style="padding: 12px; margin-bottom: 16px; border: 1px solid #ddd; border-radius: 8px; background-color: #f9f9f9; max-height: 200px; overflow-y: auto;">${parseContentWithMedia(passageText)}</div>`;
+            }
+
+            let questionHTML = `<div class="question-container" id="q-${appState.currentQuestionIndex}">${passageHTML}<p class="question-text">${parseContentWithMedia(q.cau_hoi)}</p><div class="options-container">`;
+            let optionsToDisplay = [...q.lua_chon];
+            if (appState.isShuffled && ['multiple_choice', 'multiple_answer', 'true_false'].includes(q.type)) {
+                if (!appState.shuffledOptionsMap[appState.currentQuestionIndex]) {
+                    let optionIndices = Array.from({length: optionsToDisplay.length}, (_, i) => i);
+                    for (let i = optionIndices.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [optionIndices[i], optionIndices[j]] = [optionIndices[j], optionIndices[i]];
+                    }
+                    appState.shuffledOptionsMap[appState.currentQuestionIndex] = optionIndices;
+                }
+                optionsToDisplay = appState.shuffledOptionsMap[appState.currentQuestionIndex].map(i => q.lua_chon[i]);
+            } else {
+                if (!appState.shuffledOptionsMap[appState.currentQuestionIndex]) {
+                     appState.shuffledOptionsMap[appState.currentQuestionIndex] = Array.from({length: optionsToDisplay.length}, (_, i) => i);
+                }
+            }
+
+            if (q.type === 'short_answer') {
+                questionHTML += `<input type="text" id="short-answer-input-${appState.currentQuestionIndex}" class="short-answer-input" placeholder="Nhập đáp án của bạn...">`;
+            } else if (q.type === 'true_false') {
+                optionsToDisplay.forEach((option, index) => {
+                    const originalIndex = appState.isShuffled ? appState.shuffledOptionsMap[appState.currentQuestionIndex][index] : index;
+                    questionHTML += `<div class="tf-option"><div class="tf-statement">${parseContentWithMedia(option.replace(/^\s*\*?\s*[A-Za-z]{1,2}[.)]/, '').trim())}</div><div class="tf-buttons"><button class="tf-btn" onclick="toggleTrueFalse(this, '${appState.currentQuestionIndex}', '${originalIndex}')">Chọn</button></div></div>`;
+                });
+            } else {
+                const inputType = q.type === 'multiple_answer' ? 'checkbox' : 'radio';
+                optionsToDisplay.forEach(c => {
+                    questionHTML += `<label><input type="${inputType}" name="option-${appState.currentQuestionIndex}" value="${escapeHtml(c)}" class="mr-2"> ${parseContentWithMedia(c.replace(/^\s*\*?\s*[A-Za-z]{1,2}[.)]/, '').trim())}</label>`;
+                });
+            }
+            
+            // NO BUTTON IN HTML HERE
+            questionHTML += `</div><div class="feedback"></div></div>`;
+            container.innerHTML = questionHTML;
+            
+            // UPDATE FLOATING BUTTON
+            const actionBtn = document.getElementById('fixed-action-btn');
+            actionBtn.textContent = 'Trả Lời';
+            actionBtn.onclick = checkAnswer;
+            actionBtn.className = 'btn'; 
+            actionBtn.disabled = false;
+
+            if (typeof katex !== 'undefined') renderMathInElement(container, {delimiters: [{left: "$$", right: "$$", display: true}, {left: "$", right: "$", display: false}]});
+        }
+
+        function toggleTrueFalse(buttonEl, qIndex, optionIndex) {
+            qIndex = parseInt(qIndex); optionIndex = parseInt(optionIndex);
+            if (!appState.trueFalseAnswers[qIndex]) { appState.trueFalseAnswers[qIndex] = {}; }
+            const currentChoice = appState.trueFalseAnswers[qIndex][optionIndex];
+            let newChoice = (currentChoice === undefined) ? true : (currentChoice === true ? false : undefined);
+            if (newChoice === undefined) { delete appState.trueFalseAnswers[qIndex][optionIndex]; } else { appState.trueFalseAnswers[qIndex][optionIndex] = newChoice; }
+            buttonEl.classList.remove('selected-true', 'selected-false');
+            if (newChoice === true) { buttonEl.textContent = 'Đúng'; buttonEl.classList.add('selected-true'); } else if (newChoice === false) { buttonEl.textContent = 'Sai'; buttonEl.classList.add('selected-false'); } else { buttonEl.textContent = 'Chọn'; }
+        }
+
+        function checkAnswer() {
+            const q = appState.currentQuiz[appState.currentQuestionIndex];
+            const container = document.getElementById(`q-${appState.currentQuestionIndex}`);
+            const feedbackDiv = container.querySelector('.feedback');
+            const optionPrefixRegex = /^\s*\*?\s*[A-Za-z]{1,2}[.)]/;
+            let isCorrect = false;
+            let selectedAnswerForHistory = [];
+
+            // UPDATE FLOATING BUTTON
+            const actionBtn = document.getElementById('fixed-action-btn');
+            actionBtn.textContent = 'Câu Tiếp Theo';
+            actionBtn.onclick = skipToNextQuestion;
+            actionBtn.className = 'btn btn-success';
+            
+            if (q.type === 'short_answer') {
+                const userInputField = container.querySelector(`#short-answer-input-${appState.currentQuestionIndex}`);
+                const userAnswer = userInputField.value.trim();
+                userInputField.disabled = true;
+                isCorrect = q.dap_an_dung.some(ans => ans.trim().toLowerCase() === userAnswer.toLowerCase());
+                selectedAnswerForHistory = [userAnswer];
+            } else if (q.type === 'true_false') {
+                 const userSelections = appState.trueFalseAnswers[appState.currentQuestionIndex] || {};
+                 let allCorrect = true;
+                 if (Object.keys(userSelections).length !== q.lua_chon.length) { allCorrect = false; } else {
+                    for(let i = 0; i < q.lua_chon.length; i++) {
+                        const isStatementActuallyCorrect = q.lua_chon[i].trim().startsWith('*');
+                        if (userSelections[i] !== isStatementActuallyCorrect) { allCorrect = false; break; }
+                    }
+                 }
+                 isCorrect = allCorrect;
+                 selectedAnswerForHistory = isCorrect ? ["Trả lời đúng toàn bộ"] : ["Trả lời sai"];
+
+                const optionsOnScreen = container.querySelectorAll('.tf-option');
+                optionsOnScreen.forEach((optionDiv, screenIndex) => {
+                    let originalIndex = appState.isShuffled ? appState.shuffledOptionsMap[appState.currentQuestionIndex][screenIndex] : screenIndex;
+                    const isStatementActuallyCorrect = q.lua_chon[originalIndex].trim().startsWith('*');
+                    const userChoice = userSelections[originalIndex];
+                    
+                    // LOGIC MỚI: Nền ROW thể hiện KẾT QUẢ THỰC (Xanh=Đúng, Đỏ=Sai)
+                    if (isStatementActuallyCorrect) { 
+                        optionDiv.style.borderColor = 'var(--success-color)'; 
+                        optionDiv.style.backgroundColor = '#d4edda';
+                        optionDiv.style.color = '#155724';
+                    } else { 
+                        optionDiv.style.borderColor = 'var(--danger-color)'; 
+                        optionDiv.style.backgroundColor = '#f8d7da';
+                        optionDiv.style.color = '#721c24';
+                    }
+                    
+                    // LOGIC MỚI: Nút bấm GIỮ NGUYÊN lựa chọn của người dùng
+                    const button = optionDiv.querySelector('.tf-btn');
+                    button.disabled = true;
+                    button.classList.remove('selected-true', 'selected-false'); 
+                    
+                    if (userChoice === true) { 
+                        button.textContent = 'Đúng'; 
+                        button.classList.add('selected-true'); 
+                    } else if (userChoice === false) { 
+                        button.textContent = 'Sai'; 
+                        button.classList.add('selected-false'); 
+                    } else {
+                        button.textContent = '---';
+                        button.style.opacity = '0.5';
+                    }
+                });
+            } else {
+                const getCleanContent = text => text.replace(optionPrefixRegex, '').trim();
+                const checkedInputs = Array.from(container.querySelectorAll('input:checked'));
+                let selected = checkedInputs.map(el => el.value);
+                selectedAnswerForHistory = selected;
+                container.querySelectorAll('input').forEach(el => el.disabled = true);
+                const cleanCorrectAnswers = q.dap_an_dung.map(getCleanContent);
+                const cleanSelectedContents = selected.map(getCleanContent);
+                isCorrect = cleanSelectedContents.length === cleanCorrectAnswers.length && cleanSelectedContents.sort().every((val, index) => val === cleanCorrectAnswers.sort()[index]);
+                
+                container.querySelectorAll('label').forEach(label => {
+                    const input = label.querySelector('input');
+                    label.style.border = '1px solid #ddd'; // Reset
+                    
+                    const isCorrectAnswer = q.dap_an_dung.some(correct_ans => getCleanContent(correct_ans) === getCleanContent(input.value));
+                    
+                    // LOGIC MỚI: Background theo đáp án thực
+                    if (isCorrectAnswer) { 
+                        // Đáp án đúng: Luôn xanh
+                        label.style.backgroundColor = '#d4edda'; 
+                        label.style.borderColor = 'var(--success-color)';
+                        label.style.color = '#155724';
+                    } else { 
+                        // Đáp án sai: Luôn đỏ
+                        if (input.checked) {
+                             label.style.backgroundColor = '#f8d7da'; 
+                             label.style.borderColor = 'var(--danger-color)';
+                             label.style.color = '#721c24';
+                        }
+                    }
+                });
+            }
+
+            appState.userAnswers[appState.currentQuestionIndex] = {
+                questionIndex: appState.currentQuestionIndex,
+                selected: selectedAnswerForHistory,
+                isCorrect: isCorrect
+            };
+            updateProgressBar();
+
+            if (isCorrect) {
+                appState.score++;
+                if (!appState.isMasterMuted && !appState.isCorrectSoundMuted) correctAnswerSound.play().catch(e => {});
+            } else {
+                if (!appState.isMasterMuted && !appState.isIncorrectSoundMuted) incorrectAnswerSound.play().catch(e => {});
+            }
+            feedbackDiv.innerHTML = `<strong style="color: ${isCorrect ? 'var(--success-color)' : 'var(--danger-color)'};">${isCorrect ? 'Đúng' : 'Sai'}!</strong>`;
+            if (!isCorrect && q.type !== 'true_false') {
+                const correctAnswersHTML = q.dap_an_dung.map(ans => parseContentWithMedia(ans.replace(/^\*/, ''))).join('; ');
+                feedbackDiv.innerHTML += `<p>Đáp án đúng: <span style="color: var(--success-color);">${correctAnswersHTML}</span></p>`;
+            }
+
+            if (appState.isAutoAdvanceEnabled) {
+                appState.feedbackTimeoutId = setTimeout(nextQuestion, 2000);
+            }
+        }
+
+        function skipToNextQuestion() { if (appState.feedbackTimeoutId) { clearTimeout(appState.feedbackTimeoutId); appState.feedbackTimeoutId = null; } nextQuestion(); }
+        function nextQuestion() { if (appState.feedbackTimeoutId) { clearTimeout(appState.feedbackTimeoutId); appState.feedbackTimeoutId = null; } appState.currentQuestionIndex++; displayQuestion(); }
+        function submitEarly() { if (confirm('Bạn có chắc muốn nộp bài sớm không?')) { showResults(); } }
+        
+        function showResults() {
+            appState.isQuizStarted = false;
+            controlBackgroundMusic();
+            document.getElementById('quiz-live-container').innerHTML = '';
+            const resultsContainer = document.getElementById('results-container');
+            resultsContainer.style.display = 'block';
+            document.getElementById('final-score').innerHTML = `Bạn đã đúng <strong>${appState.score} / ${appState.currentQuiz.length}</strong> câu!`;
+            document.getElementById('retry-btn').style.display = 'inline-block';
+            document.getElementById('submit-early-btn').style.display = 'none';
+            
+            // HIDE FLOATING BAR & REMOVE PADDING
+            document.getElementById('fixed-action-bar').style.display = 'none';
+            document.querySelector('.container').classList.remove('pb-safe');
+            
+            saveHistory();
+        }
+        
+        function saveHistory() {
+            const historyEntry = {
+                id: Date.now(),
+                user: appState.currentUser,
+                date: new Date().toLocaleString('vi-VN'),
+                score: appState.score,
+                total: appState.currentQuiz.length,
+                quizTopic: appState.quizTopic,
+                isShuffled: appState.isShuffled,
+                quiz: appState.originalQuizOrder, 
+                shuffledQuizMap: appState.shuffledQuizMap,
+                shuffledOptionsMap: appState.shuffledOptionsMap,
+                answers: appState.userAnswers.filter(a => a)
+            };
+            
+            let history = JSON.parse(localStorage.getItem('quizHistory') || '[]');
+            history.push(historyEntry);
+            localStorage.setItem('quizHistory', JSON.stringify(history));
+        }
+
+        // === HISTORY LOGIC ===
+        function renderHistoryList() {
+            const container = document.getElementById('history-list');
+            container.innerHTML = '';
+            let history = JSON.parse(localStorage.getItem('quizHistory') || '[]');
+            history.sort((a, b) => b.id - a.id);
+
+            if (history.length === 0) {
+                container.innerHTML = '<p class="text-gray-500 p-2">Chưa có lịch sử làm bài.</p>';
+                return;
+            }
+
+            history.forEach((entry, index) => {
+                const colorInfo = pillColorConfig.colors[index % pillColorConfig.colors.length];
+                const btn = document.createElement('button');
+                btn.dataset.id = entry.id;
+                btn.dataset.color = colorInfo.name;
+                const userDisplay = entry.user ? `[${entry.user}] ` : '';
+                btn.textContent = `${userDisplay}${entry.date} (${entry.score}/${entry.total})`;
+                btn.className = `${pillColorConfig.baseClasses} ${colorInfo.classes}`;
+                
+                btn.onclick = () => {
+                    const wasSelected = btn.classList.contains('bg-gray-500');
+                    container.querySelectorAll('button').forEach(b => {
+                        const originalColorName = b.dataset.color;
+                        const originalColorInfo = pillColorConfig.colors.find(c => c.name === originalColorName);
+                        if(originalColorInfo) b.className = `${pillColorConfig.baseClasses} ${originalColorInfo.classes}`;
+                    });
+
+                    const questionBox = document.getElementById('history-questionBox');
+                    questionBox.innerHTML = '';
+                    questionBox.classList.add("hidden");
+
+                    if (!wasSelected) {
+                        btn.className = `${pillColorConfig.baseClasses} ${pillColorConfig.selectedClasses}`;
+                        const div = document.createElement("div");
+                        div.className = "p-3 border rounded bg-gray-50";
+                        let content = `<p class="font-bold">Kết quả ${entry.user ? entry.user : ''} ngày ${entry.date} (Điểm: ${entry.score}/${entry.total})</p>
+                                       <button class="btn text-sm p-2 mt-2" onclick="showHistoryContent(${entry.id})">Xem Chi Tiết</button>`;
+                        if (entry.isShuffled) {
+                            content += `<button class="btn text-sm p-2 mt-2 ml-2" onclick="showComparison(${entry.id})">Xem so sánh</button>`;
+                        }
+                        content += `<button class="btn btn-warning text-sm p-2 mt-2 ml-2" onclick="showStatistics(${entry.id})">Thống kê</button>`;
+                        div.innerHTML = content;
+                        questionBox.appendChild(div);
+                        questionBox.classList.remove("hidden");
+                    }
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        function showHistoryContent(hid) {
+            let history = JSON.parse(localStorage.getItem('quizHistory') || '[]');
+            const entry = history.find(e => e.id == hid);
+            if (!entry) return;
+            
+            appState.currentModalHistory = entry;
+            const modal = document.getElementById('history-contentModal');
+            document.getElementById('history-modalTitle').textContent = `Lịch sử làm bài: ${entry.date}`;
+            const modalContent = document.getElementById('history-modalContent');
+            modalContent.innerHTML = `<h4>Điểm: ${entry.score}/${entry.total}</h4>`;
+            
+            const quizData = entry.isShuffled ? entry.shuffledQuizMap.map(i => entry.quiz[i]) : entry.quiz;
+            
+            quizData.forEach((q, index) => {
+                const userAnswerEntry = entry.answers.find(a => a.questionIndex === index) || { selected: [], isCorrect: false };
+                let contentHTML = `<div style="margin-bottom: 10px; padding-bottom: 5px; border-bottom: 1px solid #eee;"><p><strong>Câu ${index + 1}:</strong> ${parseContentWithMedia(q.cau_hoi)}</p>`;
+                
+                const originalQuestionIndex = entry.isShuffled ? entry.shuffledQuizMap[index] : index;
+                const correctAnswers = entry.quiz[originalQuestionIndex].dap_an_dung;
+
+                if (q.lua_chon && q.lua_chon.length > 0) {
+                    const optionPrefixRegex = /^\s*\*?\s*[A-Za-z]{1,2}[.)]/;
+                    const getCleanContent = (text) => text ? text.replace(optionPrefixRegex, '').replace(/^\*/, '').trim() : '';
+
+                    contentHTML += '<ul>' + q.lua_chon.map(c => {
+                        const isAnswerKey = correctAnswers.some(ans => getCleanContent(ans) === getCleanContent(c));
+                        const isSelected = userAnswerEntry.selected.some(sel => getCleanContent(sel) === getCleanContent(c));
+                        let style = '';
+                        if (isSelected) { style = isAnswerKey ? 'color: var(--success-color); font-weight: bold;' : 'color: var(--danger-color);'; } 
+                        else if (isAnswerKey) { style = 'color: var(--success-color); text-decoration: underline;'; }
+                        return `<li style="${style}">${c}</li>`;
+                    }).join('') + '</ul>';
+                }
+
+                contentHTML += `<p>Câu trả lời của bạn: <strong>${userAnswerEntry.selected.join(', ') || 'Chưa trả lời'}</strong> - <strong style="color:${userAnswerEntry.isCorrect ? 'var(--success-color)' : 'var(--danger-color)'};">${userAnswerEntry.isCorrect ? 'Đúng' : 'Sai'}</strong></p>`;
+                if (!userAnswerEntry.isCorrect) { contentHTML += `<p style="color: var(--success-color);"><em>Đáp án đúng: ${correctAnswers.join(', ')}</em></p>`; }
+                modalContent.innerHTML += contentHTML + '</div>';
+            });
+            modal.style.display = 'block';
+        }
+
+        function showStatistics(hid) {
+            let history = JSON.parse(localStorage.getItem('quizHistory') || '[]');
+            const entry = history.find(e => e.id == hid);
+            if (!entry) return;
+        
+            const modal = document.getElementById('statisticsModal');
+            const modalTitle = document.getElementById('statistics-modalTitle');
+            const legendContent = document.getElementById('statistics-legend');
+            
+            const correctCount = entry.score;
+            const answeredCount = entry.answers.length;
+            const incorrectCount = answeredCount - correctCount;
+            const unansweredCount = entry.total - answeredCount;
+            const correctPercentage = entry.total > 0 ? ((correctCount / entry.total) * 100).toFixed(1) : 0;
+            
+            modalTitle.textContent = `Thống kê: ${entry.date}`;
+            legendContent.innerHTML = `<p><strong>Kết quả:</strong> <span style="color:var(--success-color)">${correctCount} Đúng</span> / <span style="color:var(--danger-color)">${incorrectCount} Sai</span> / <span style="color:var(--secondary-color)">${unansweredCount} Chưa làm</span></p><p><strong>Tỉ lệ đúng:</strong> ${correctPercentage}%</p>`;
+            
+            const chartEl = document.querySelector("#statistics-chart");
+            if(window.statisticsChart) { window.statisticsChart.destroy(); }
+            const options = { chart: { type: 'pie', height: 320 }, series: [correctCount, incorrectCount, unansweredCount], labels: ['Đúng', 'Sai', 'Chưa làm'], colors: ['#28a745', '#dc3545', '#6c757d'], legend: { position: 'bottom' } };
+            window.statisticsChart = new ApexCharts(chartEl, options);
+            window.statisticsChart.render();
+            modal.style.display = 'block';
+            document.getElementById('statistics-close-btn').onclick = () => { modal.style.display = 'none'; };
+        }
+
+        function showComparison(hid) {
+            let history = JSON.parse(localStorage.getItem('quizHistory') || '[]');
+            const entry = history.find(e => e.id == hid);
+            if (!entry || !entry.isShuffled) { alert("Bài này không được xáo trộn."); return; }
+
+            const modal = document.getElementById('comparisonModal');
+            const comparisonContainer = document.getElementById('comparison-content');
+            const fragment = document.createDocumentFragment();
+            const lightColors = ['#D4EDDA', '#FFF3CD', '#D1ECF1', '#F8D7DA', '#E2E3E5', '#CCE5FF'];
+
+            entry.shuffledQuizMap.forEach((originalIndex, shuffledIndex) => {
+                const originalQ = entry.quiz[originalIndex];
+                const userAnswerEntry = entry.answers.find(a => a.questionIndex === shuffledIndex);
+
+                const questionBlock = document.createElement('div');
+                questionBlock.className = 'comparison-question';
+                questionBlock.id = `comp-q-shuffled-${shuffledIndex + 1}`;
+                questionBlock.dataset.originalIndex = originalIndex + 1;
+                
+                let questionBlockHTML = `<h4 style="text-align:center; color: #0056b3; font-weight: bold;">Câu gốc ${originalIndex + 1} &rArr; Câu xáo trộn ${shuffledIndex + 1}</h4>
+                    <p class="comparison-question-text">${parseContentWithMedia(originalQ.cau_hoi)}</p>`;
+
+                if (originalQ.type === 'short_answer') {
+                    const correctAnswer = originalQ.dap_an_dung.join(', ');
+                    let userAnswerHTML = '<em>(Chưa trả lời)</em>';
+                    if (userAnswerEntry && userAnswerEntry.selected.length > 0 && userAnswerEntry.selected[0]) {
+                        const userAnswer = userAnswerEntry.selected[0];
+                        const userAnswerColor = userAnswerEntry.isCorrect ? 'var(--success-color)' : 'var(--danger-color)';
+                        userAnswerHTML = `<strong style="color: ${userAnswerColor};">${userAnswer}</strong>`;
+                    }
+                    questionBlockHTML += `<div style="text-align:center; padding:10px; background-color:#f0f0f0; border-radius:8px;"><p>Đáp án đúng: <strong style="color: var(--success-color);">${correctAnswer}</strong></p><p>Bạn đã trả lời: ${userAnswerHTML}</p></div>`;
+                } else {
+                    questionBlockHTML += `<div class="options-comparison-wrapper">`;
+                    // Original Column
+                    questionBlockHTML += `<div class="options-column"><h5>Đề gốc</h5>`;
+                    originalQ.lua_chon.forEach((opt, idx) => {
+                        const isCorrect = originalQ.dap_an_dung.includes(opt);
+                        const style = isCorrect ? 'color: var(--success-color); font-weight: bold;' : 'color: var(--text-color);';
+                        const color = lightColors[idx % lightColors.length];
+                        questionBlockHTML += `<div class="option-item" style="background-color: ${color};"><span style="${style}">${opt}</span></div>`;
+                    });
+                    questionBlockHTML += `</div>`;
+                    
+                    // Shuffled Column
+                    questionBlockHTML += `<div class="options-column"><h5>Đề đảo</h5>`;
+                    const shuffledContentIndices = entry.shuffledOptionsMap[shuffledIndex] || [];
+                    const userSelectedOptions = userAnswerEntry ? userAnswerEntry.selected : [];
+                    const optionPrefixRegex = /^\s*\*?\s*[A-Za-z]{1,2}[.)]/;
+                    const getCleanContent = (text) => text.replace(optionPrefixRegex, '').replace(/\*/g, '').trim();
+
+                    if (Array.isArray(originalQ.lua_chon) && originalQ.lua_chon.length > 0) {
+                         if (shuffledContentIndices.length > 0) {
+                            const originalLabels = originalQ.lua_chon.map(opt => (opt.match(optionPrefixRegex) || [''])[0]);
+                            const originalContents = originalQ.lua_chon.map(opt => getCleanContent(opt));
+                            
+                            originalLabels.forEach((label, newIndex) => {
+                                const originalContentIndex = shuffledContentIndices[newIndex];
+                                if (originalContentIndex === undefined) return; 
+                                const originalOptionString = originalQ.lua_chon[originalContentIndex];
+                                const fullShuffledOption = label + originalContents[originalContentIndex]; 
+                                
+                                const isThisOptionCorrect = originalQ.dap_an_dung.includes(originalOptionString);
+                                const wasThisOptionSelected = userSelectedOptions.includes(fullShuffledOption);
+                                const color = lightColors[originalContentIndex % lightColors.length];
+                                
+                                let finalStyle = '';
+                                if (wasThisOptionSelected) { finalStyle = isThisOptionCorrect ? 'color: var(--success-color); font-weight: bold;' : 'color: var(--danger-color);'; } 
+                                else if (isThisOptionCorrect) { finalStyle = 'color: var(--success-color); text-decoration: underline;'; }
+                                questionBlockHTML += `<div class="option-item" style="background-color: ${color};"><span style="${finalStyle}">${fullShuffledOption}</span></div>`;
+                            });
+                         } else {
+                             originalQ.lua_chon.forEach((opt, idx) => {
+                                const isThisOptionCorrect = originalQ.dap_an_dung.includes(opt);
+                                const wasThisOptionSelected = userSelectedOptions.includes(opt);
+                                let finalStyle = wasThisOptionSelected ? (isThisOptionCorrect ? 'color:var(--success-color);font-weight:bold;' : 'color:var(--danger-color);') : (isThisOptionCorrect ? 'color:var(--success-color);text-decoration:underline;' : '');
+                                questionBlockHTML += `<div class="option-item"><span style="${finalStyle}">${opt}</span></div>`;
+                            });
+                         }
+                    }
+                    questionBlockHTML += `</div></div>`;
+                }
+                
+                questionBlock.innerHTML = questionBlockHTML;
+                fragment.appendChild(questionBlock);
+            });
+
+            comparisonContainer.innerHTML = '';
+            comparisonContainer.appendChild(fragment);
+            document.getElementById('comparison-modalTitle').textContent = `So sánh: ${entry.date}`;
+            modal.style.display = 'block';
+            document.getElementById('comparison-menu-btn').style.display = 'flex';
+            document.getElementById('comparison-help-btn').style.display = 'flex';
+        }
+
+        function closeHistoryModal() { document.getElementById('history-contentModal').style.display = 'none'; }
+        function deleteHistoryFromModal() { 
+            if(appState.currentModalHistory && confirm("Bạn có chắc muốn xóa?")) { 
+                let history = JSON.parse(localStorage.getItem('quizHistory') || '[]');
+                history = history.filter(h => h.id !== appState.currentModalHistory.id);
+                localStorage.setItem('quizHistory', JSON.stringify(history));
+                closeHistoryModal();
+                renderHistoryList();
+                document.getElementById('history-questionBox').classList.add('hidden');
+            }
+        }
+        function closeComparisonModal() {
+            document.getElementById('comparisonModal').style.display = 'none';
+            document.getElementById('comparison-menu-btn').style.display = 'none';
+            document.getElementById('comparison-help-btn').style.display = 'none'; 
+            document.getElementById('helpModal').style.display = 'none'; 
+            closeAllMenus();
+            clearLargeSearch();
+        }
+
+        function initTouchGestures() {
+            const historySidebar = document.getElementById('history-sidebar');
+            const historyMainContent = document.getElementById('history-mainContent');
+            let startX = 0;
+            document.addEventListener("touchstart", (e) => { startX = e.touches[0].clientX; });
+            document.addEventListener("touchend", (e) => {
+                const endX = e.changedTouches[0].clientX;
+                const diff = endX - startX;
+                if (diff < -50 && appState.historySidebarVisible) {
+                     historySidebar.style.transform = "translateX(-100%)";
+                     historyMainContent.classList.remove("with-sidebar");
+                     historyMainContent.classList.add("full");
+                     appState.historySidebarVisible = false;
+                }
+                if (diff > 50 && !appState.historySidebarVisible) {
+                    historySidebar.style.transform = "translateX(0)";
+                    historyMainContent.classList.remove("full");
+                    historyMainContent.classList.add("with-sidebar");
+                    appState.historySidebarVisible = true;
+                }
+            });
+        }
+
+        function initComparisonMenuListeners() {
+            const menuBtn = document.getElementById('comparison-menu-btn');
+            const smallMenu = document.getElementById('small-search-menu');
+            const largeMenu = document.getElementById('large-search-menu');
+            const modalContent = document.getElementById('comparisonModalContent');
+            let pressTimer = null;
+
+            const startPress = (e) => { if(e.cancelable) e.preventDefault(); pressTimer = setTimeout(() => { closeAllMenus(); largeMenu.classList.add('open'); modalContent.classList.add('large-search-open'); pressTimer = null; }, 500); };
+            const endPress = (e) => { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; if (largeMenu.classList.contains('open')) { closeAllMenus(); } else { smallMenu.classList.toggle('open'); } } };
+            
+            menuBtn.addEventListener('mousedown', startPress); menuBtn.addEventListener('mouseup', endPress); menuBtn.addEventListener('mouseleave', () => { if(pressTimer) clearTimeout(pressTimer); });
+            menuBtn.addEventListener('touchstart', startPress, { passive: false }); menuBtn.addEventListener('touchend', endPress);
+
+            document.getElementById('clear-small-search').addEventListener('click', () => { document.getElementById('dao-input').value = ''; document.getElementById('thuan-input').value = ''; });
+            document.getElementById('exec-small-search').addEventListener('click', execSmallSearch);
+            document.getElementById('clear-large-search').addEventListener('click', () => { document.getElementById('large-search-input').value = ''; clearLargeSearch(); });
+            document.getElementById('exec-large-search').addEventListener('click', execLargeSearch);
+            document.getElementById('prev-match-btn').addEventListener('click', () => navigateMatches(-1));
+            document.getElementById('next-match-btn').addEventListener('click', () => navigateMatches(1));
+        }
+
+        function closeAllMenus() {
+            document.getElementById('small-search-menu').classList.remove('open');
+            const largeMenu = document.getElementById('large-search-menu');
+            if (largeMenu.classList.contains('open')) {
+                largeMenu.classList.remove('open');
+                document.getElementById('comparisonModalContent').classList.remove('large-search-open');
+            }
+        }
+
+        function execSmallSearch() {
+            const daoInput = document.getElementById('dao-input');
+            const thuanInput = document.getElementById('thuan-input');
+            const daoValue = daoInput.value;
+            const thuanValue = thuanInput.value;
+            let targetElement = null;
+            if (daoValue) { targetElement = document.getElementById(`comp-q-shuffled-${daoValue}`); } 
+            else if (thuanValue) { targetElement = document.querySelector(`.comparison-question[data-original-index='${thuanValue}']`); }
+            if (targetElement) {
+                targetElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                targetElement.style.transition = 'background-color 0.5s';
+                targetElement.style.backgroundColor = 'rgba(255, 255, 0, 0.3)';
+                setTimeout(() => { targetElement.style.backgroundColor = ''; }, 1500);
+            } else { if(daoValue || thuanValue) alert('Không tìm thấy câu hỏi này!'); }
+        }
+
+        function clearLargeSearch() {
+            document.getElementById('large-search-results').textContent = '';
+            document.getElementById('prev-match-btn').style.display = 'none';
+            document.getElementById('next-match-btn').style.display = 'none';
+            largeSearchMatches.forEach(match => { if (match.element) { match.element.innerHTML = match.originalHTML; } });
+            largeSearchMatches = [];
+            currentMatchIndex = -1;
+        }
+
+        function execLargeSearch() {
+            const searchText = document.getElementById('large-search-input').value.trim();
+            const resultsDiv = document.getElementById('large-search-results');
+            clearLargeSearch();
+            
+            if (searchText.length < 2) { resultsDiv.textContent = 'Vui lòng nhập ít nhất 2 ký tự.'; return; }
+
+            const regex = new RegExp(searchText.replace(/[-/\^$*+?.()|[\]{}]/g, '\\$&'), 'gi');
+            const allQuestionBlocks = document.querySelectorAll('.comparison-question');
+            let totalMatchCount = 0;
+
+            allQuestionBlocks.forEach(qBlock => {
+                if (qBlock.textContent.toLowerCase().includes(searchText.toLowerCase())) {
+                    const originalHTML = qBlock.innerHTML;
+                    const newHTML = qBlock.innerHTML.replace(regex, (match) => `<mark>${match}</mark>`);
+                    if(newHTML !== originalHTML) {
+                        largeSearchMatches.push({ element: qBlock, originalHTML: originalHTML });
+                        qBlock.innerHTML = newHTML;
+                        totalMatchCount += (qBlock.textContent.match(regex) || []).length;
+                    }
+                }
+            });
+            
+            if (largeSearchMatches.length > 0) {
+                resultsDiv.textContent = `Tìm thấy ${totalMatchCount} kết quả.`;
+                document.getElementById('prev-match-btn').style.display = 'inline-block';
+                document.getElementById('next-match-btn').style.display = 'inline-block';
+                currentMatchIndex = 0;
+                scrollToMatch(currentMatchIndex);
+            } else {
+                resultsDiv.textContent = 'Không tìm thấy kết quả nào.';
+            }
+        }
+
+        function navigateMatches(direction) {
+            if (largeSearchMatches.length === 0) return;
+            const newIndex = currentMatchIndex + direction;
+            if (newIndex >= 0 && newIndex < largeSearchMatches.length) {
+                largeSearchMatches[currentMatchIndex].element.querySelector('mark')?.classList.remove('current-match');
+                currentMatchIndex = newIndex;
+                scrollToMatch(currentMatchIndex);
+            }
+        }
+
+        function scrollToMatch(index) {
+            const targetElement = largeSearchMatches[index].element;
+            const firstMarkInElement = targetElement.querySelector('mark');
+            if (firstMarkInElement) {
+                document.querySelectorAll('mark.current-match').forEach(m => m.classList.remove('current-match'));
+                firstMarkInElement.classList.add('current-match');
+            }
+            targetElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        
+        function toggleShuffle() {
+            appState.isShuffled = !appState.isShuffled;
+            document.getElementById('menu-shuffle-btn').textContent = `Trộn câu hỏi và đáp án: ${appState.isShuffled ? 'Bật' : 'Tắt'}`;
+        }
+        
+        function escapeHtml(text) {
+            if (typeof text !== 'string') return '';
+            const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+            return text.replace(/[&<>"']/g, m => map[m]);
+        }
+        
+        function parseContentWithMedia(text) {
+            if (typeof text !== 'string' || !text) return '';
+            let rawHtml = escapeHtml(text).replace(/\n/g, '<br />');
+            rawHtml = rawHtml.replace(/#\{([^}]+?)\}#/g, (match, content) => {
+                const cleanedContent = content.trim();
+                if (cleanedContent.startsWith('res/')) { return `<img src="${cleanedContent}" alt="Image" class="question-image">`; }
+                const base64Regex = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
+                if (base64Regex.test(cleanedContent.replace(/\s/g, ''))) { return `<img src="data:image/png;base64,${cleanedContent}" alt="Image" class="question-image">`; }
+                return match;
+            });
+            if (typeof katex !== 'undefined') {
+                rawHtml = rawHtml.replace(/\$\$([\s\S]+?)\$\$/g, (m, f) => { try { return katex.renderToString(f, {displayMode: true}); } catch(e){ return m; }});
+                rawHtml = rawHtml.replace(/\$([\s\S]+?)\$/g, (m, f) => { if(m.startsWith('$')||m.endsWith('$')) return m; try { return katex.renderToString(f, {displayMode: false}); } catch(e){ return m; }});
+            }
+            return typeof DOMPurify !== 'undefined' ? DOMPurify.sanitize(rawHtml, { ADD_TAGS: ['img'], ADD_ATTR: ['src', 'alt', 'style', 'class'] }) : rawHtml;
+        }
+    </script>
+</body>
+</html>
